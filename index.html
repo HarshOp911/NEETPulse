@@ -1,0 +1,2815 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NEETPulse CBT — Dark Mode Simulator & Multi-Set Practice Vault</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#0B0F19',
+            surface: '#111827',
+            elevated: '#1E293B',
+            nta: {
+              blue: '#1e3a8a',
+              header: '#0f294a',
+              green: '#22c55e',
+              red: '#ef4444',
+              purple: '#9333ea',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Fallback & Custom Theme Styles for Online + Offline Reliability */
+    :root {
+      --bg-app: #0B0F19;
+      --bg-card: #111827;
+      --bg-subtle: #1E293B;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --border-subtle: #1E293B;
+    }
+
+    html.light {
+      --bg-app: #F1F5F9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-subtle: #E2E8F0;
+    }
+
+    html.sepia {
+      --bg-app: #F4ECD8;
+      --bg-card: #FBF5E6;
+      --bg-subtle: #EFE4CC;
+      --text-main: #3B2F2F;
+      --text-muted: #6E5D4F;
+      --border-subtle: #DFD3B8;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html.sepia .surface-card {
+      background-color: #FBF5E6 !important;
+      border-color: #DFD3B8 !important;
+      color: #3B2F2F !important;
+    }
+    html.sepia .surface-subtle {
+      background-color: #EFE4CC !important;
+      border-color: #D8C9A8 !important;
+      color: #3B2F2F !important;
+    }
+
+    /* Official NTA 5-State Question Palette Shapes */
+    .nta-btn {
+      width: 38px;
+      height: 38px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+    }
+    .nta-btn:hover {
+      transform: scale(1.08);
+    }
+    .nta-btn.active-q {
+      box-shadow: 0 0 0 3px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.5);
+    }
+
+    /* 1. Not Visited: Rounded Square */
+    .state-not-visited {
+      background: #E2E8F0;
+      color: #334155;
+      border: 1px solid #CBD5E1;
+      border-radius: 7px;
+    }
+    html.dark .state-not-visited {
+      background: #1E293B;
+      color: #CBD5E1;
+      border-color: #334155;
+    }
+
+    /* 2. Not Answered: NTA Red Shield Down */
+    .state-not-answered {
+      background: linear-gradient(135deg, #F43F5E, #DC2626);
+      color: #FFFFFF;
+      border-radius: 6px 6px 16px 16px;
+      box-shadow: 0 2px 6px rgba(244, 63, 94, 0.35);
+    }
+
+    /* 3. Answered: NTA Green Shield Up */
+    .state-answered {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      color: #FFFFFF;
+      border-radius: 16px 16px 6px 6px;
+      box-shadow: 0 2px 6px rgba(34, 197, 94, 0.35);
+    }
+
+    /* 4. Marked for Review: Purple Circle */
+    .state-marked {
+      background: linear-gradient(135deg, #A855F7, #7E22CE);
+      color: #FFFFFF;
+      border-radius: 9999px;
+      box-shadow: 0 2px 6px rgba(168, 85, 247, 0.35);
+    }
+
+    /* 5. Answered & Marked for Review: Purple Circle + Green Check Badge */
+    .state-answered-marked {
+      background: linear-gradient(135deg, #A855F7, #7E22CE);
+      color: #FFFFFF;
+      border-radius: 9999px;
+      box-shadow: 0 2px 6px rgba(168, 85, 247, 0.35);
+    }
+    .state-answered-marked::after {
+      content: '✓';
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 15px;
+      height: 15px;
+      background: #22C55E;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 900;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #0B0F19;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+
+    /* Font scale classes */
+    .q-font-sm { font-size: 0.94rem; line-height: 1.6; }
+    .q-font-md { font-size: 1.06rem; line-height: 1.7; }
+    .q-font-lg { font-size: 1.24rem; line-height: 1.8; }
+
+    /* Dropzone highlight */
+    .drop-active {
+      border-color: #38BDF8 !important;
+      background-color: rgba(56, 189, 248, 0.1) !important;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
+<body class="bg-[#0B0F19] text-slate-100 light:bg-slate-100 light:text-slate-900 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: DASHBOARD & MULTI-SET PRACTICE VAULT                          -->
+  <!-- ===================================================================== -->
+  <div id="dashboardView" class="flex-1 flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-[#111827]/95 light:bg-slate-900 backdrop-blur-md text-white shadow-lg border-b border-slate-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-400 via-blue-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 font-extrabold text-slate-950 text-lg">
+            N+
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">NEETPulse <span class="text-cyan-400">CBT</span></h1>
+              <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">NTA 180-Q Ready</span>
+            </div>
+            <p class="text-xs text-slate-400 hidden sm:block">Dark-Mode Exam Simulator & Multi-Set Practice Vault</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- Primary Import Practice Set Button -->
+          <button onclick="openImportModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-md shadow-blue-900/40">
+            <span>➕ Import Practice Set</span>
+          </button>
+
+          <!-- Mistake Notebook Counter Button -->
+          <button onclick="openMistakeNotebook()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition border border-slate-700">
+            <span>📓 Mistakes</span>
+            <span id="mistakeBadgeCount" class="px-1.5 py-0.5 text-xs rounded-full bg-rose-500 text-white font-bold">0</span>
+          </button>
+
+          <!-- 1-Click Theme Toggle (Dark / Light / Sepia) -->
+          <button onclick="cycleTheme()" id="dashThemeBtn" title="Switch Theme: Dark / Light / Sepia" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 transition border border-slate-700 text-xs font-bold flex items-center gap-1.5">
+            <span id="dashThemeIcon">🌙</span>
+            <span id="dashThemeLabel" class="hidden md:inline">Dark</span>
+          </button>
+
+          <!-- DOWNLOAD OFFLINE APP BUTTON (Bundles all saved sets!) -->
+          <button onclick="downloadOfflineApp()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-950/50 flex items-center gap-1.5 transition transform active:scale-95" title="Downloads a standalone HTML file containing all your saved question sets & progress">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+            <span>Download Offline App</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-7 flex-1 space-y-7">
+
+      <!-- Candidate Profile & Vault Telemetry Bar -->
+      <div class="surface-card bg-[#111827] light:bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-800 light:border-slate-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 text-cyan-400 light:text-blue-600 flex items-center justify-center font-extrabold text-2xl border border-cyan-500/30 shrink-0">
+            🩺
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 class="text-lg sm:text-xl font-extrabold">Future Doctor's Command Center</h2>
+              <input id="candidateNameInput" type="text" value="NEET Aspirant" onchange="saveCandidateName()" class="text-xs font-bold px-3 py-1 rounded-lg bg-[#1E293B] light:bg-slate-100 border border-slate-700 light:border-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Enter Your Name" />
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 light:text-slate-500 mt-1">
+              Vault Storage: <strong id="totalSavedSetsCount" class="text-cyan-400 light:text-blue-600">3</strong> Practice Sets &bull;
+              <strong id="totalBankCount" class="text-emerald-400 light:text-emerald-600">28</strong> Total Questions Saved Offline &bull;
+              <span id="storageQuotaLabel" class="text-xs text-slate-500">Storage Healthy</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2.5 w-full lg:w-auto text-center">
+          <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-700/80 light:border-slate-200">
+            <div id="statSavedSets" class="text-base sm:text-lg font-extrabold text-cyan-400 light:text-blue-600">3</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Saved Sets</div>
+          </div>
+          <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-700/80 light:border-slate-200">
+            <div id="statTestsTaken" class="text-base sm:text-lg font-extrabold text-indigo-400 light:text-indigo-600">0</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Tests Done</div>
+          </div>
+          <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-700/80 light:border-slate-200">
+            <div id="statAvgAccuracy" class="text-base sm:text-lg font-extrabold text-emerald-400 light:text-emerald-600">0%</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Accuracy</div>
+          </div>
+          <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-700/80 light:border-slate-200">
+            <div id="statBookmarked" class="text-base sm:text-lg font-extrabold text-amber-400">0</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Starred Qs</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MY QUESTION SETS / PRACTICE VAULT (PRIMARY FEATURE)                 -->
+      <!-- =================================================================== -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+              <span>📚 My Question Sets & Practice Vault</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Auto-Saved Permanently</span>
+            </h3>
+            <p class="text-xs text-slate-400 light:text-slate-500">Import unlimited `.json` or `.csv` question sets. Launch any set as an NTA CBT Mock or Smart Practice session.</p>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- Search / Filter Sets -->
+            <input id="vaultSearchInput" type="text" oninput="renderPracticeVault()" placeholder="🔍 Search sets..." class="px-3 py-2 rounded-xl text-xs bg-[#111827] light:bg-white border border-slate-700 light:border-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+
+            <!-- Backup All Sets JSON -->
+            <button onclick="exportAllSetsBackup()" class="px-3 py-2 rounded-xl bg-[#1E293B] light:bg-slate-200 hover:bg-slate-700 text-xs font-bold border border-slate-700 light:border-slate-300 transition" title="Export all saved sets as a single JSON backup">
+              💾 Backup All Sets
+            </button>
+
+            <!-- Import Set CTA -->
+            <button onclick="openImportModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-slate-950 font-extrabold text-xs shadow-md transition">
+              + Add / Import Sets
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Practice Sets Grid -->
+        <div id="practiceSetsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Set Cards Rendered Dynamically -->
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- QUICK LAUNCHERS: COMBINED FULL BANK & CUSTOM MIXER                  -->
+      <!-- =================================================================== -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Combined Full Vault Simulator -->
+        <div class="surface-card bg-[#111827] light:bg-white rounded-2xl p-6 border border-slate-800 light:border-slate-200 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400 light:text-blue-600">Combined Vault Mode</span>
+              <span class="text-xs font-semibold text-slate-400">NTA +4 / -1 Scheme</span>
+            </div>
+            <h4 class="text-lg font-extrabold mb-1.5">Master Combined CBT Mock (All Saved Sets)</h4>
+            <p class="text-xs text-slate-400 light:text-slate-500 leading-relaxed mb-4">
+              Combines questions across all your saved sets organized by Physics, Chemistry, Botany, and Zoology with NTA 180-minute or proportional timing.
+            </p>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 p-3 rounded-xl border border-slate-700/70 light:border-slate-200">
+                <span class="text-slate-400 block mb-1">Exam Duration:</span>
+                <select id="cbtDurationSelect" class="w-full font-bold bg-transparent text-cyan-400 light:text-blue-600 focus:outline-none">
+                  <option value="auto" selected>Auto (1 Min / Question)</option>
+                  <option value="180">180 Mins (Standard NEET)</option>
+                  <option value="60">60 Mins (1 Hour Mock)</option>
+                  <option value="30">30 Mins (Sprint)</option>
+                </select>
+              </div>
+              <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 p-3 rounded-xl border border-slate-700/70 light:border-slate-200">
+                <span class="text-slate-400 block mb-1">Question Order:</span>
+                <select id="cbtOrderSelect" class="w-full font-bold bg-transparent text-cyan-400 light:text-blue-600 focus:outline-none">
+                  <option value="subject" selected>Subject-Wise (NTA)</option>
+                  <option value="shuffled">Shuffled Mix</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <button onclick="startCombinedSession('cbt')" class="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-md transition">
+              🖥️ Start Full CBT Mock
+            </button>
+            <button onclick="startCombinedSession('practice')" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-md transition">
+              ⚡ Practice All Qs
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Subject & Question Mixer -->
+        <div class="surface-card bg-[#111827] light:bg-white rounded-2xl p-6 border border-slate-800 light:border-slate-200 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-purple-400 light:text-purple-600">Custom Generator</span>
+              <button onclick="startStarredPractice()" class="text-xs font-bold text-amber-400 hover:underline">⭐ Practice Starred Qs Only</button>
+            </div>
+            <h4 class="text-lg font-extrabold mb-1.5">Custom Topic & Subject Drill Builder</h4>
+            <p class="text-xs text-slate-400 light:text-slate-500 mb-3">
+              Pick subjects from your entire saved vault, choose question count, and set custom timer.
+            </p>
+            <div class="flex flex-wrap gap-2 mb-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100 border border-slate-700 light:border-slate-300 cursor-pointer font-bold">
+                <input type="checkbox" class="custom-subj accent-cyan-500" value="Physics" checked> ⚛️ Physics
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100 border border-slate-700 light:border-slate-300 cursor-pointer font-bold">
+                <input type="checkbox" class="custom-subj accent-cyan-500" value="Chemistry" checked> 🧪 Chemistry
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100 border border-slate-700 light:border-slate-300 cursor-pointer font-bold">
+                <input type="checkbox" class="custom-subj accent-cyan-500" value="Botany" checked> 🌿 Botany
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100 border border-slate-700 light:border-slate-300 cursor-pointer font-bold">
+                <input type="checkbox" class="custom-subj accent-cyan-500" value="Zoology" checked> 🧬 Zoology
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 p-2.5 rounded-xl border border-slate-700/70 light:border-slate-200">
+                <span class="text-slate-400 block">Questions Count</span>
+                <input id="customQCount" type="number" min="1" max="180" value="15" class="w-full font-extrabold bg-transparent text-purple-400 light:text-purple-600 focus:outline-none mt-0.5" />
+              </div>
+              <div class="surface-subtle bg-[#1E293B] light:bg-slate-50 p-2.5 rounded-xl border border-slate-700/70 light:border-slate-200">
+                <span class="text-slate-400 block">Time Limit (Mins)</span>
+                <input id="customTimeMins" type="number" min="1" max="200" value="15" class="w-full font-extrabold bg-transparent text-purple-400 light:text-purple-600 focus:outline-none mt-0.5" />
+              </div>
+            </div>
+          </div>
+          <button onclick="startCustomTest()" class="w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs sm:text-sm shadow-md transition">
+            🎛️ Generate & Launch Custom CBT
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: NTA CBT EXAM & SMART PRACTICE WORKSPACE                       -->
+  <!-- ===================================================================== -->
+  <div id="cbtView" class="hidden flex-1 flex flex-col h-screen overflow-hidden">
+    <!-- Top NTA Exam Header -->
+    <header class="bg-[#0f294a] text-white px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shadow-md z-20 shrink-0 border-b border-blue-900/60">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="confirmExitExam()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition shrink-0">
+          ← Exit
+        </button>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span id="examModeTitle" class="font-extrabold text-sm sm:text-base truncate">NEET (UG) CBT Mock Test</span>
+            <span id="examModeBadge" class="hidden sm:inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">CBT MODE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Live Timer, Scratchpad, Font Size, Theme, Submit -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div id="timerBox" class="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700 flex items-center gap-2 font-mono">
+          <span id="timerLabel" class="text-xs text-slate-400 hidden md:inline">Time Left:</span>
+          <span id="examTimerDisplay" class="text-sm sm:text-base font-extrabold text-emerald-400 tracking-wider">01:00:00</span>
+        </div>
+
+        <!-- Rough Work Scratchpad Toggle -->
+        <button onclick="toggleScratchpad()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-1.5 transition" title="Open Rough Work Scratchpad">
+          <span>✏️</span>
+          <span class="hidden md:inline">Rough Pad</span>
+        </button>
+
+        <!-- Font Size Controls -->
+        <div class="hidden sm:flex items-center bg-white/10 rounded-xl p-0.5 border border-white/10">
+          <button onclick="setQuestionFont('sm')" class="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded-lg" title="Small Font">A-</button>
+          <button onclick="setQuestionFont('md')" class="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded-lg" title="Medium Font">A</button>
+          <button onclick="setQuestionFont('lg')" class="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded-lg" title="Large Font">A+</button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button onclick="cycleTheme()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs transition" title="Toggle Dark / Light / Sepia Theme">
+          <span id="cbtThemeIcon">🌙</span>
+        </button>
+
+        <!-- Submit Button in Header -->
+        <button onclick="openSubmitModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow transition">
+          Submit
+        </button>
+
+        <!-- Mobile Palette Drawer Toggle -->
+        <button onclick="toggleMobileSidebar()" class="lg:hidden px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold flex items-center gap-1">
+          <span>Grid</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subject Filter Tabs Bar -->
+    <div class="bg-[#111827] light:bg-slate-200/90 border-b border-slate-800 light:border-slate-300 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+      <div id="subjectTabsContainer" class="flex items-center gap-1.5">
+        <!-- Populated dynamically with answered counts -->
+      </div>
+      <div class="flex items-center gap-3 text-xs font-semibold shrink-0">
+        <span class="text-emerald-400 light:text-emerald-600">Correct: +4</span>
+        <span class="text-rose-400 light:text-rose-600">Wrong: -1</span>
+        <span id="perQuestionStopwatch" class="font-mono px-2 py-0.5 rounded bg-[#1E293B] light:bg-slate-300/80 text-slate-300 light:text-slate-700">Q Time: 0s</span>
+      </div>
+    </div>
+
+    <!-- Split Workspace: Question Pane + NTA Right Sidebar -->
+    <div class="flex-1 flex overflow-hidden relative">
+      <!-- LEFT / MAIN PANE: Question & Options -->
+      <div class="flex-1 flex flex-col overflow-hidden bg-[#0B0F19] light:bg-white surface-card">
+        <!-- Question Subheader -->
+        <div class="px-4 sm:px-6 py-3 border-b border-slate-800 light:border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-[#111827]/70 light:bg-slate-50/80 shrink-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="qNumberLabel" class="text-base sm:text-lg font-extrabold text-cyan-400 light:text-blue-700">Question 1</span>
+            <span id="qSubjectPill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/15 light:bg-blue-100 text-cyan-300 light:text-blue-700 border border-cyan-500/20">Physics</span>
+            <span id="qTypeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1E293B] light:bg-slate-200 text-slate-300 light:text-slate-700">Single Choice</span>
+            <span id="qChapterTag" class="text-xs text-slate-400 hidden sm:inline">• Mechanics</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="bookmarkQBtn" onclick="toggleBookmarkCurrent()" class="px-3 py-1 rounded-lg border border-slate-700 light:border-slate-300 bg-[#1E293B] light:bg-white text-xs font-bold hover:border-amber-400 transition flex items-center gap-1">
+              <span>☆</span> <span>Star Q</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrollable Question Stem & Options -->
+        <div id="questionScrollArea" class="flex-1 overflow-y-auto p-4 sm:p-7 space-y-6 q-font-md">
+          <!-- Question Text -->
+          <div id="questionStem" class="font-medium text-slate-100 light:text-slate-900 whitespace-pre-line leading-relaxed max-w-4xl">
+            Loading question...
+          </div>
+
+          <!-- Options List -->
+          <div id="optionsContainer" class="space-y-3 max-w-4xl">
+            <!-- Option cards rendered here -->
+          </div>
+
+          <!-- Smart Practice Instant Explanation Box -->
+          <div id="practiceExplanationBox" class="hidden max-w-4xl rounded-2xl p-5 border-2 border-emerald-500/40 bg-emerald-950/30 light:bg-emerald-50/80 space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span id="practiceVerdictBadge" class="text-sm font-extrabold text-emerald-400 light:text-emerald-700">✅ Correct Answer! (+4 Marks)</span>
+              <span id="practiceNcertRef" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 light:text-emerald-800">NCERT Reference</span>
+            </div>
+            <p id="practiceExplanationText" class="text-sm text-slate-300 light:text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Bottom NTA Action Bar -->
+        <div class="px-3 sm:px-6 py-3 bg-[#111827] light:bg-slate-100 border-t border-slate-800 light:border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="saveAndNext()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-sm transition">
+              Save & Next
+            </button>
+            <button onclick="clearResponse()" class="px-3.5 py-2.5 rounded-xl bg-[#1E293B] light:bg-white hover:bg-slate-700 light:hover:bg-slate-200 border border-slate-700 light:border-slate-300 font-bold text-xs sm:text-sm transition">
+              Clear
+            </button>
+            <button onclick="saveAndMarkForReview()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-sm transition">
+              Save & Mark
+            </button>
+            <button onclick="markForReviewAndNext()" class="px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm shadow-sm transition">
+              Mark & Next
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="navigateQuestion(-1)" class="px-3 py-2.5 rounded-xl bg-[#1E293B] light:bg-slate-200 hover:bg-slate-700 font-bold text-xs sm:text-sm transition">
+              « Prev
+            </button>
+            <button onclick="navigateQuestion(1)" class="px-3 py-2.5 rounded-xl bg-[#1E293B] light:bg-slate-200 hover:bg-slate-700 font-bold text-xs sm:text-sm transition">
+              Next »
+            </button>
+            <button onclick="openSubmitModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-md transition">
+              Submit Test
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLLAPSIBLE SIDEBAR: NTA Candidate Profile + 5-State Question Palette -->
+      <aside id="ntaSidebar" class="fixed inset-y-0 right-0 z-40 w-80 sm:w-88 bg-[#111827] light:bg-slate-50 border-l border-slate-800 light:border-slate-200 flex flex-col transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
+        <!-- Candidate Card -->
+        <div class="p-3.5 bg-[#1E293B]/80 light:bg-blue-50/80 border-b border-slate-800 light:border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
+              🩺
+            </div>
+            <div>
+              <div id="sidebarCandidateName" class="font-bold text-sm">NEET Aspirant</div>
+              <div class="text-[11px] text-slate-400 light:text-slate-500">NTA CBT Simulator</div>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold">✕</button>
+        </div>
+
+        <!-- 5-State NTA Legend & Live Counters -->
+        <div class="p-3.5 border-b border-slate-800 light:border-slate-200 grid grid-cols-2 gap-2 text-[11px] font-semibold bg-[#0B0F19]/50 light:bg-white">
+          <div class="flex items-center gap-2">
+            <span id="countAnswered" class="nta-btn state-answered !w-7 !h-7 !text-xs">0</span>
+            <span>Answered</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="countNotAnswered" class="nta-btn state-not-answered !w-7 !h-7 !text-xs">0</span>
+            <span>Not Answered</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="countNotVisited" class="nta-btn state-not-visited !w-7 !h-7 !text-xs">0</span>
+            <span>Not Visited</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="countMarked" class="nta-btn state-marked !w-7 !h-7 !text-xs">0</span>
+            <span>Marked Review</span>
+          </div>
+          <div class="col-span-2 flex items-center gap-2 pt-0.5">
+            <span id="countAnsweredMarked" class="nta-btn state-answered-marked !w-7 !h-7 !text-xs">0</span>
+            <span>Answered & Marked (Evaluated)</span>
+          </div>
+        </div>
+
+        <!-- Palette Header -->
+        <div class="px-4 py-2 bg-[#1e3a8a] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+          <span id="paletteSubjectHeader">Question Palette</span>
+          <span id="paletteTotalCount">0 Qs</span>
+        </div>
+
+        <!-- Scrollable Question Grid -->
+        <div id="questionPaletteGrid" class="flex-1 overflow-y-auto p-4 grid grid-cols-5 gap-2.5 content-start">
+          <!-- Palette buttons injected here -->
+        </div>
+
+        <!-- Sidebar Submit Footer -->
+        <div class="p-3.5 border-t border-slate-800 light:border-slate-200 bg-[#111827] light:bg-white">
+          <button onclick="openSubmitModal()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm shadow transition">
+            Submit Exam & View Analytics
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: POST-TEST ANALYTICS & STEP-BY-STEP SOLUTION REVIEW            -->
+  <!-- ===================================================================== -->
+  <div id="analyticsView" class="hidden flex-1 flex flex-col">
+    <header class="bg-[#111827] light:bg-slate-900 text-white px-4 sm:px-6 py-4 shadow-md border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+      <div class="flex items-center gap-3">
+        <button onclick="returnToDashboard()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition border border-slate-700">
+          ← Back to Vault
+        </button>
+        <div>
+          <h2 class="text-lg font-extrabold">Performance Scorecard & NCERT Solutions</h2>
+          <p id="resultTimestamp" class="text-xs text-slate-400">Completed just now</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openMistakeNotebook()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+          📓 Mistake Notebook
+        </button>
+        <button onclick="downloadOfflineApp()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+          ⬇ Save Offline App
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
+      <!-- Top 4 KPI Score Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="surface-card bg-[#111827] light:bg-white p-5 rounded-2xl border border-slate-800 light:border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-400">Total NEET Score</div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="resTotalScore" class="text-3xl font-extrabold text-cyan-400 light:text-blue-600">0</span>
+            <span id="resMaxScore" class="text-sm font-semibold text-slate-500">/ 180</span>
+          </div>
+          <div id="resPercentage" class="text-xs font-semibold text-slate-400 mt-1">0% Score</div>
+        </div>
+
+        <div class="surface-card bg-[#111827] light:bg-white p-5 rounded-2xl border border-slate-800 light:border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-400">Accuracy Rate</div>
+          <div id="resAccuracy" class="mt-1 text-3xl font-extrabold text-emerald-400 light:text-emerald-600">0%</div>
+          <div id="resCorrectWrongRatio" class="text-xs font-semibold text-slate-400 mt-1">0 Correct &bull; 0 Wrong</div>
+        </div>
+
+        <div class="surface-card bg-[#111827] light:bg-white p-5 rounded-2xl border border-slate-800 light:border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-400">Attempt Summary</div>
+          <div id="resAttempted" class="mt-1 text-3xl font-extrabold text-purple-400 light:text-purple-600">0 / 0</div>
+          <div id="resUnattempted" class="text-xs font-semibold text-slate-400 mt-1">0 Unattempted</div>
+        </div>
+
+        <div class="surface-card bg-[#111827] light:bg-white p-5 rounded-2xl border border-slate-800 light:border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-400">Avg Speed / Question</div>
+          <div id="resAvgTime" class="mt-1 text-3xl font-extrabold text-amber-400">0s</div>
+          <div id="resTotalTimeTaken" class="text-xs font-semibold text-slate-400 mt-1">Total Time: 0m 0s</div>
+        </div>
+      </div>
+
+      <!-- Subject-Wise Performance Breakdown -->
+      <div class="surface-card bg-[#111827] light:bg-white p-6 rounded-2xl border border-slate-800 light:border-slate-200 shadow-sm">
+        <h3 class="text-base font-extrabold mb-4">Subject-Wise Score & Accuracy Breakdown</h3>
+        <div id="subjectBreakdownBars" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Bars rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Detailed Solution Review Filter & List -->
+      <div class="surface-card bg-[#111827] light:bg-white p-6 rounded-2xl border border-slate-800 light:border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 light:border-slate-200 pb-4">
+          <h3 class="text-base sm:text-lg font-extrabold">Question-by-Question NCERT Solution Review</h3>
+          <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+            <button onclick="filterSolutions('all')" class="sol-filter-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white" data-filter="all">All</button>
+            <button onclick="filterSolutions('correct')" class="sol-filter-btn px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100" data-filter="correct">✅ Correct</button>
+            <button onclick="filterSolutions('incorrect')" class="sol-filter-btn px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100" data-filter="incorrect">❌ Incorrect</button>
+            <button onclick="filterSolutions('unattempted')" class="sol-filter-btn px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100" data-filter="unattempted">⚪ Unattempted</button>
+          </div>
+        </div>
+
+        <div id="solutionReviewList" class="space-y-4">
+          <!-- Solution cards rendered here -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: MULTI-SET QUESTION IMPORTER (FILE UPLOAD + PASTE + PREVIEW)  -->
+  <!-- ===================================================================== -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="surface-card bg-[#111827] light:bg-white max-w-3xl w-full max-h-[92vh] rounded-2xl shadow-2xl border border-slate-700 light:border-slate-200 flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-gradient-to-r from-slate-900 to-blue-950 text-white flex items-center justify-between border-b border-slate-800">
+        <div>
+          <h3 class="text-lg font-extrabold">➕ Import & Save Question Practice Sets</h3>
+          <p class="text-xs text-slate-300">Upload multiple `.json` or `.csv` files at once, or paste questions below. Saved permanently in your browser!</p>
+        </div>
+        <button onclick="closeImportModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+        <!-- Tab Switcher: Upload Files vs Paste JSON/CSV -->
+        <div class="flex gap-2 p-1 rounded-xl bg-[#0B0F19] light:bg-slate-100 border border-slate-800 light:border-slate-200 text-xs font-bold">
+          <button id="tabBtnFileUpload" onclick="switchImportTab('file')" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white transition">
+            📁 Upload `.JSON` / `.CSV` Files (Batch)
+          </button>
+          <button id="tabBtnPasteText" onclick="switchImportTab('paste')" class="flex-1 py-2 px-3 rounded-lg text-slate-400 hover:text-white light:hover:text-slate-900 transition">
+            📋 Paste JSON / CSV Text
+          </button>
+        </div>
+
+        <!-- TAB 1: BATCH FILE UPLOAD DROPZONE -->
+        <div id="importTabFile" class="space-y-4">
+          <div id="fileDropZone" onclick="document.getElementById('batchFileInput').click()" class="border-2 border-dashed border-slate-700 light:border-slate-300 hover:border-cyan-400 rounded-2xl p-8 text-center cursor-pointer transition bg-[#0B0F19]/60 light:bg-slate-50 space-y-2">
+            <div class="text-4xl">📂</div>
+            <div class="font-extrabold text-sm sm:text-base">Click to Select or Drag & Drop Multiple Practice Set Files</div>
+            <p class="text-xs text-slate-400">Supports `.json` and `.csv` files &bull; Each file is automatically saved as a separate Practice Set in your Vault</p>
+            <input id="batchFileInput" type="file" accept=".json,.csv,.txt" multiple onchange="handleBatchFiles(this.files)" class="hidden" />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#1E293B]/60 light:bg-slate-100 p-3.5 rounded-xl border border-slate-700/60 light:border-slate-200">
+            <span class="text-slate-300 light:text-slate-600">Need a template file to see how CSV/JSON works?</span>
+            <div class="flex gap-2">
+              <button onclick="downloadSampleTemplate('json')" class="px-3 py-1.5 rounded-lg bg-blue-600/20 text-cyan-300 light:text-blue-700 border border-cyan-500/30 font-bold hover:bg-blue-600/30">
+                ⬇ Sample .JSON
+              </button>
+              <button onclick="downloadSampleTemplate('csv')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 light:text-emerald-700 border border-emerald-500/30 font-bold hover:bg-emerald-600/30">
+                ⬇ Sample .CSV
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PASTE JSON / CSV WITH LIVE VALIDATOR -->
+        <div id="importTabPaste" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1">Practice Set Title *</label>
+              <input id="pasteSetTitle" type="text" placeholder="e.g., Allen Major Test 04 - Biology" class="w-full px-3 py-2 rounded-xl text-xs bg-[#0B0F19] light:bg-slate-50 border border-slate-700 light:border-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1">Save Mode</label>
+              <select id="pasteSaveTarget" class="w-full px-3 py-2 rounded-xl text-xs bg-[#0B0F19] light:bg-slate-50 border border-slate-700 light:border-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                <option value="new">Create New Saved Practice Set</option>
+                <!-- Existing sets populated dynamically for merging -->
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-400">Paste JSON Array or CSV Rows below:</span>
+            <div class="flex gap-2 text-xs">
+              <button onclick="fillSampleImportJson()" class="font-bold text-cyan-400 light:text-blue-600 hover:underline">Load JSON Template</button>
+              <span class="text-slate-600">|</span>
+              <button onclick="fillSampleImportCsv()" class="font-bold text-emerald-400 light:text-emerald-600 hover:underline">Load CSV Template</button>
+            </div>
+          </div>
+
+          <textarea id="importJsonTextarea" rows="7" oninput="previewParsedQuestions()" class="w-full p-3 rounded-xl font-mono text-xs bg-[#0B0F19] light:bg-slate-50 border border-slate-700 light:border-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder='Paste JSON array or CSV rows (Subject,Chapter,Question,OptionA,OptionB,OptionC,OptionD,AnswerIndex(0-3 or A-D),Explanation)...'></textarea>
+
+          <!-- Live Validation Status Pill -->
+          <div id="parsePreviewBanner" class="p-3 rounded-xl bg-[#1E293B] light:bg-slate-100 border border-slate-700 light:border-slate-300 text-xs flex items-center justify-between">
+            <span id="parsePreviewText" class="text-slate-400">Paste questions above to validate count before saving.</span>
+            <span id="parsePreviewBadge" class="px-2.5 py-0.5 rounded-full font-bold bg-slate-700 text-slate-300">0 Valid Qs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3.5 bg-[#0B0F19] light:bg-slate-50 border-t border-slate-800 light:border-slate-200 flex items-center justify-end gap-3">
+        <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl bg-[#1E293B] light:bg-slate-200 text-xs font-bold">Close</button>
+        <button id="savePastedSetBtn" onclick="savePastedPracticeSet()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow">
+          Validate & Save Set to Vault
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ROUGH WORK SCRATCHPAD DRAWER                                 -->
+  <!-- ===================================================================== -->
+  <div id="scratchpadModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-[#111827] light:bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-700 light:border-slate-200 overflow-hidden flex flex-col">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">✏️</span>
+          <h3 class="font-bold text-sm sm:text-base">Digital Rough-Work Pad (Physics & Chemistry Numericals)</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="setPenColor('#38bdf8')" class="w-5 h-5 rounded-full bg-sky-400 border-2 border-white" title="Cyan Pen"></button>
+          <button onclick="setPenColor('#f43f5e')" class="w-5 h-5 rounded-full bg-rose-500 border-2 border-white" title="Red Pen"></button>
+          <button onclick="setPenColor('#22c55e')" class="w-5 h-5 rounded-full bg-emerald-500 border-2 border-white" title="Green Pen"></button>
+          <button onclick="setPenColor('#facc15')" class="w-5 h-5 rounded-full bg-yellow-400 border-2 border-white" title="Yellow Pen"></button>
+          <button onclick="clearScratchpad()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">Clear</button>
+          <button onclick="toggleScratchpad()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold">Close ✕</button>
+        </div>
+      </div>
+      <div class="relative w-full h-80 sm:h-96 bg-[#0B0F19] light:bg-amber-50/50 cursor-crosshair touch-none">
+        <canvas id="scratchpadCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: SUBMIT TEST CONFIRMATION                                     -->
+  <!-- ===================================================================== -->
+  <div id="submitConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="surface-card bg-[#111827] light:bg-white max-w-md w-full rounded-2xl p-6 shadow-2xl border border-slate-700 light:border-slate-200 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-blue-500/20 text-cyan-400 light:text-blue-600 flex items-center justify-center text-xl font-bold">📋</div>
+        <div>
+          <h3 class="text-lg font-extrabold">Submit NEET CBT Exam?</h3>
+          <p class="text-xs text-slate-400">Review your attempt summary before final scoring.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 text-xs font-semibold">
+        <div class="p-3 rounded-xl bg-emerald-500/15 text-emerald-400 light:text-emerald-800 flex justify-between border border-emerald-500/20">
+          <span>Answered:</span>
+          <strong id="modalSummaryAnswered">0</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-500/15 text-rose-400 light:text-rose-800 flex justify-between border border-rose-500/20">
+          <span>Not Answered:</span>
+          <strong id="modalSummaryNotAnswered">0</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-purple-500/15 text-purple-400 light:text-purple-800 flex justify-between border border-purple-500/20">
+          <span>Marked Review:</span>
+          <strong id="modalSummaryMarked">0</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-[#1E293B] light:bg-slate-100 flex justify-between border border-slate-700 light:border-slate-200">
+          <span>Not Visited:</span>
+          <strong id="modalSummaryNotVisited">0</strong>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button onclick="closeSubmitModal()" class="px-4 py-2.5 rounded-xl bg-[#1E293B] light:bg-slate-200 font-bold text-xs sm:text-sm">
+          Resume Test
+        </button>
+        <button onclick="finalizeAndScoreExam()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-md">
+          Yes, Submit Exam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: MISTAKE NOTEBOOK                                             -->
+  <!-- ===================================================================== -->
+  <div id="mistakeModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="surface-card bg-[#111827] light:bg-white max-w-4xl w-full max-h-[88vh] rounded-2xl shadow-2xl border border-slate-700 light:border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-rose-950 text-white flex items-center justify-between border-b border-rose-900">
+        <div>
+          <h3 class="text-lg font-extrabold">📓 Mistake Notebook (Auto-Saved Incorrect Questions)</h3>
+          <p class="text-xs text-rose-200">Re-practice or review every question you missed across all tests.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="practiceMistakeNotebook()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">⚡ Practice Mistakes</button>
+          <button onclick="clearMistakeNotebook()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">Clear</button>
+          <button onclick="closeMistakeNotebook()" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">✕</button>
+        </div>
+      </div>
+      <div id="mistakeListContainer" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- EMBEDDED DATA & FULL APPLICATION LOGIC                                -->
+  <!-- ===================================================================== -->
+  <script id="embeddedVaultSeed" type="application/json">{"sets":[{"id":"SET-STARTER-MOCK-01","title":"NEET UG Full Mini-Mock (All 4 Subjects)","createdAt":"Built-in Starter","bestScore":null,"questions":[{"id":"M1-PHY-1","subject":"Physics","chapter":"Units & Measurements","type":"Single Choice","question":"If force (F), velocity (V), and time (T) are taken as fundamental units, then the dimensions of mass are:","options":["[F V T⁻¹]","[F V T⁻²]","[F V⁻¹ T⁻¹]","[F V⁻¹ T]"],"answer":3,"ncert":"NCERT Class XI Ch-2","explanation":"From Newton's second law, F = m·a = m·(V/T) ⇒ m = F·T / V = [F V⁻¹ T]."},{"id":"M1-PHY-2","subject":"Physics","chapter":"Electrostatics","type":"Assertion-Reason","question":"Assertion (A): No work is done in moving a test charge from one point to another over an equipotential surface.\nReason (R): Electric field is always normal to the equipotential surface at every point.\n\nChoose the correct option:","options":["Both A and R are true and R is the correct explanation of A","Both A and R are true but R is NOT the correct explanation of A","A is true but R is false","A is false but R is true"],"answer":0,"ncert":"NCERT Class XII Ch-2","explanation":"Work done W = q(V_B - V_A). Since V_B = V_A on an equipotential surface, W = 0. Because dV = -E·dr = 0, E is perpendicular to dr along the surface."},{"id":"M1-PHY-3","subject":"Physics","chapter":"Current Electricity","type":"Single Choice","question":"A copper wire of length L and radius r has resistance R. If it is stretched uniformly to double its original length, its new resistance becomes:","options":["2R","4R","R/2","R/4"],"answer":1,"ncert":"NCERT Class XII Ch-3","explanation":"Volume remains constant (A₁L₁ = A₂L₂). When L₂ = 2L₁, A₂ = A₁/2. Since R = ρL/A, R₂ = ρ(2L₁)/(A₁/2) = 4R."},{"id":"M1-CHM-1","subject":"Chemistry","chapter":"Chemical Bonding","type":"Single Choice","question":"Which among the following species has a regular tetrahedral geometry with zero dipole moment?","options":["SF₄","XeF₄","BF₄⁻","NH₃"],"answer":2,"ncert":"NCERT Class XI Ch-4","explanation":"BF₄⁻ has sp³ hybridization with 4 bond pairs and 0 lone pairs, giving a symmetrical tetrahedral geometry and μ = 0."},{"id":"M1-CHM-2","subject":"Chemistry","chapter":"Coordination Compounds","type":"Single Choice","question":"The spin-only magnetic moment of [Fe(CN)₆]³⁻ complex ion is (Atomic no. of Fe = 26):","options":["1.73 BM","2.84 BM","4.90 BM","5.92 BM"],"answer":0,"ncert":"NCERT Class XII Ch-9","explanation":"Fe³⁺ is 3d⁵. CN⁻ is a strong field ligand causing pairing (t₂g⁵ eg⁰), leaving 1 unpaired electron. μ = √(1(1+2)) = √3 ≈ 1.73 BM."},{"id":"M1-CHM-3","subject":"Chemistry","chapter":"Aldehydes & Ketones","type":"Assertion-Reason","question":"Assertion (A): Methanal (HCHO) undergoes Cannizzaro reaction on heating with concentrated NaOH.\nReason (R): Methanal does not contain any α-hydrogen atom.\n\nChoose the correct option:","options":["Both A and R are true and R is the correct explanation of A","Both A and R are true but R is NOT the correct explanation of A","A is true but R is false","A is false but R is true"],"answer":0,"ncert":"NCERT Class XII Ch-12","explanation":"Aldehydes lacking α-hydrogens (like HCHO and C₆H₅CHO) undergo self oxidation-reduction (Cannizzaro reaction) in concentrated alkali."},{"id":"M1-BOT-1","subject":"Botany","chapter":"Cell Cycle & Division","type":"Single Choice","question":"During which stage of Prophase-I of meiosis does crossing over occur between non-sister chromatids of homologous chromosomes?","options":["Leptotene","Zygotene","Pachytene","Diplotene"],"answer":2,"ncert":"NCERT Class XI Ch-10","explanation":"Crossing over is an enzyme-mediated process (recombinase) that takes place during the Pachytene stage of Prophase-I."},{"id":"M1-BOT-2","subject":"Botany","chapter":"Photosynthesis in Higher Plants","type":"Single Choice","question":"In C₄ plants (like Maize and Sorghum), the primary CO₂ acceptor and the enzyme responsible for primary carboxylation in mesophyll cells are respectively:","options":["RuBP and RuBisCO","PEP and PEPcase","OAA and RuBisCO","PGA and PEPcase"],"answer":1,"ncert":"NCERT Class XI Ch-13","explanation":"In C₄ plants, the 3-carbon molecule phosphoenol pyruvate (PEP) in mesophyll cells accepts CO₂ catalyzed by PEP carboxylase (PEPcase)."},{"id":"M1-BOT-3","subject":"Botany","chapter":"Molecular Basis of Inheritance","type":"Single Choice","question":"In a double-stranded DNA molecule, if cytosine constitutes 18% of the total bases, what is the percentage of adenine?","options":["18%","32%","36%","64%"],"answer":1,"ncert":"NCERT Class XII Ch-6","explanation":"By Chargaff's rule: [C] = [G] = 18%, so C + G = 36%. Remaining A + T = 100% - 36% = 64%. Since [A] = [T], [A] = 32%."},{"id":"M1-ZOO-1","subject":"Zoology","chapter":"Human Reproduction","type":"Single Choice","question":"Which hormone reaches its peak level in the middle of a 28-day menstrual cycle (around day 14) to induce rupture of the Graafian follicle and ovulation?","options":["Progesterone","Luteinizing Hormone (LH)","FSH","Oxytocin"],"answer":1,"ncert":"NCERT Class XII Ch-3","explanation":"Rapid secretion of LH leading to its maximum level during the mid-cycle (called 'LH surge') induces rupture of Graafian follicle and release of ovum."},{"id":"M1-ZOO-2","subject":"Zoology","chapter":"Body Fluids & Circulation","type":"Single Choice","question":"In a standard Electrocardiogram (ECG), the QRS complex represents:","options":["Depolarization of the atria","Repolarization of the atria","Depolarization of the ventricles","Repolarization of the ventricles"],"answer":2,"ncert":"NCERT Class XI Ch-18","explanation":"P-wave = atrial depolarization; QRS complex = ventricular depolarization (initiates ventricular contraction); T-wave = ventricular repolarization."},{"id":"M1-ZOO-3","subject":"Zoology","chapter":"Biotechnology & its Applications","type":"Single Choice","question":"The first clinical gene therapy was given in 1990 to a 4-year-old girl with a deficiency of which enzyme?","options":["Phenylalanine hydroxylase","Adenosine deaminase (ADA)","Tyrosinase","Glucose-6-phosphate dehydrogenase"],"answer":1,"ncert":"NCERT Class XII Ch-12","explanation":"Adenosine deaminase (ADA) deficiency causes Severe Combined Immunodeficiency (SCID) and was treated using functional ADA cDNA introduced into lymphocytes."}]},{"id":"SET-STARTER-BIO-02","title":"NCERT Biology Line-by-Line High Yield","createdAt":"Built-in Starter","bestScore":null,"questions":[{"id":"BIO-01","subject":"Botany","chapter":"Sexual Reproduction in Flowering Plants","type":"Statement-Based","question":"Statement I: Cleistogamous flowers are invariably autogamous as there is no chance of cross-pollen landing on the stigma.\nStatement II: Cleistogamous flowers produce assured seed-set even in the absence of pollinators.\n\nChoose the correct option:","options":["Both Statement I and Statement II are correct","Both Statement I and Statement II are incorrect","Statement I is correct but Statement II is incorrect","Statement I is incorrect but Statement II is correct"],"answer":0,"ncert":"NCERT Class XII Ch-2","explanation":"Cleistogamous flowers (e.g., Viola, Oxalis, Commelina) never open, guaranteeing self-pollination and assured seed set without pollinators."},{"id":"BIO-02","subject":"Botany","chapter":"Principles of Inheritance","type":"Single Choice","question":"In a Mendelian dihybrid cross between round-yellow (RRYY) and wrinkled-green (rryy) pea seeds, what fraction of the F₂ progeny will be phenotypically round and green?","options":["9 / 16","3 / 16","1 / 16","4 / 16"],"answer":1,"ncert":"NCERT Class XII Ch-5","explanation":"The F₂ phenotypic ratio of a dihybrid cross is 9 (Round Yellow) : 3 (Round Green) : 3 (Wrinkled Yellow) : 1 (Wrinkled Green)."},{"id":"BIO-03","subject":"Botany","chapter":"Respiration in Plants","type":"Single Choice","question":"How many ATP molecules are directly synthesized through substrate-level phosphorylation during the complete oxidation of one molecule of glucose in aerobic respiration?","options":["2 ATP","4 ATP","6 ATP","38 ATP"],"answer":1,"ncert":"NCERT Class XI Ch-14","explanation":"Net 2 ATP in Glycolysis + 2 GTP (ATP) in Krebs cycle (from 2 turns of Acetyl-CoA) = 4 ATP via substrate-level phosphorylation."},{"id":"BIO-04","subject":"Botany","chapter":"Biological Classification","type":"Single Choice","question":"Viroids differ from viruses in having:","options":["DNA molecules without protein coat","RNA molecules with protein coat","Free low-molecular-weight RNA without protein coat","DNA molecules with protein coat"],"answer":2,"ncert":"NCERT Class XI Ch-2","explanation":"Discovered by T.O. Diener (1971), viroids are infectious agents smaller than viruses consisting solely of free, low-molecular-weight RNA lacking a capsid."},{"id":"BIO-05","subject":"Zoology","chapter":"Breathing & Exchange of Gases","type":"Single Choice","question":"Which of the following conditions in tissues favors the dissociation of oxyhaemoglobin to release O₂?","options":["High pO₂, low pCO₂, low H⁺ concentration, low temperature","Low pO₂, high pCO₂, high H⁺ concentration, high temperature","High pO₂, high pCO₂, low H⁺ concentration, high temperature","Low pO₂, low pCO₂, low H⁺ concentration, low temperature"],"answer":1,"ncert":"NCERT Class XI Ch-17","explanation":"In metabolically active tissues, low pO₂, high pCO₂, lower pH (high [H⁺]), and higher temperature shift the oxygen dissociation curve to the right."},{"id":"BIO-06","subject":"Zoology","chapter":"Excretory Products & Elimination","type":"Statement-Based","question":"Statement I: The descending limb of Loop of Henle is permeable to water but almost impermeable to electrolytes.\nStatement II: The ascending limb of Loop of Henle is impermeable to water but allows transport of electrolytes actively or passively.\n\nChoose the correct option:","options":["Both Statement I and Statement II are correct","Both Statement I and Statement II are incorrect","Statement I is correct but Statement II is incorrect","Statement I is incorrect but Statement II is correct"],"answer":0,"ncert":"NCERT Class XI Ch-19","explanation":"This differential permeability between descending and ascending limbs drives the counter-current mechanism to concentrate filtrate."},{"id":"BIO-07","subject":"Zoology","chapter":"Locomotion & Movement","type":"Single Choice","question":"During skeletal muscle contraction, which of the following bands/zones decreases in length or disappears?","options":["A-band only","I-band and H-zone","A-band and Z-line","Myosin filament length"],"answer":1,"ncert":"NCERT Class XI Ch-20","explanation":"According to the sliding filament theory, thin actin filaments slide over thick myosin filaments; I-band shortens, H-zone narrows/disappears, while A-band remains unchanged."},{"id":"BIO-08","subject":"Zoology","chapter":"Evolution","type":"Assertion-Reason","question":"Assertion (A): Forelimbs of whales, bats, cheetah, and humans are examples of homologous organs.\nReason (R): They share a similar anatomical pattern of bones (humerus, radius, ulna, carpals) but perform different functions due to divergent evolution.\n\nChoose the correct option:","options":["Both A and R are true and R is the correct explanation of A","Both A and R are true but R is NOT the correct explanation of A","A is true but R is false","A is false but R is true"],"answer":0,"ncert":"NCERT Class XII Ch-7","explanation":"Homology indicates common ancestry and divergent evolution—same basic skeletal structure adapted for different functions."}]},{"id":"SET-STARTER-PC-03","title":"Physics & Chemistry Numericals Booster","createdAt":"Built-in Starter","bestScore":null,"questions":[{"id":"PC-01","subject":"Physics","chapter":"Kinematics","type":"Single Choice","question":"A ball is thrown vertically upwards with a velocity of 20 m/s from the top of a multistorey building of height 25 m. How long will it take before the ball hits the ground? (Take g = 10 m/s²)","options":["2 s","3 s","5 s","7 s"],"answer":2,"ncert":"NCERT Class XI Ch-3","explanation":"Using s = ut + ½gt² with upward as positive: -25 = 20t - 5t² ⇒ t² - 4t - 5 = 0 ⇒ (t - 5)(t + 1) = 0 ⇒ t = 5 s."},{"id":"PC-02","subject":"Physics","chapter":"Ray Optics","type":"Single Choice","question":"A convex lens of focal length 20 cm is placed in contact with a concave lens of focal length 40 cm. The power of the combination is:","options":["+2.5 D","-2.5 D","+5.0 D","+7.5 D"],"answer":0,"ncert":"NCERT Class XII Ch-9","explanation":"P = P₁ + P₂ = (100 / +20) + (100 / -40) = +5.0 D - 2.5 D = +2.5 D."},{"id":"PC-03","subject":"Physics","chapter":"Thermodynamics","type":"Single Choice","question":"In an adiabatic expansion of an ideal monoatomic gas, if its volume increases by 8 times, the ratio of final temperature to initial temperature (T₂ / T₁) is:","options":["1 / 4","1 / 2","1 / 8","1 / 16"],"answer":0,"ncert":"NCERT Class XI Ch-12","explanation":"For monoatomic gas, γ = 5/3. TV^(γ-1) = constant ⇒ T₂/T₁ = (V₁/V₂)^(2/3) = (1/8)^(2/3) = 1/4."},{"id":"PC-04","subject":"Physics","chapter":"Atoms & Nuclei","type":"Single Choice","question":"According to Bohr's model, the radius of the 3rd stationary orbit of a hydrogen atom in terms of Bohr radius (a₀) is:","options":["3 a₀","6 a₀","9 a₀","27 a₀"],"answer":2,"ncert":"NCERT Class XII Ch-12","explanation":"Radius r_n = n² a₀ / Z. For hydrogen (Z=1) and n=3, r₃ = 3² a₀ = 9 a₀."},{"id":"PC-05","subject":"Chemistry","chapter":"Equilibrium","type":"Single Choice","question":"The pH of a 10⁻⁸ M aqueous solution of HCl at 298 K is closest to:","options":["8.00","7.00","6.98","6.00"],"answer":2,"ncert":"NCERT Class XI Ch-7","explanation":"Total [H⁺] = [H⁺]_HCl + [H⁺]_water ≈ 10⁻⁸ + 10⁻⁷ = 1.1 × 10⁻⁷ M. pH = -log(1.1 × 10⁻⁷) ≈ 6.96."},{"id":"PC-06","subject":"Chemistry","chapter":"Electrochemistry","type":"Single Choice","question":"How many Faradays of electricity are required to reduce 1 mole of MnO₄⁻ ions to Mn²⁺ ions in acidic medium?","options":["1 F","3 F","5 F","7 F"],"answer":2,"ncert":"NCERT Class XII Ch-3","explanation":"MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O. Since 5 moles of electrons are gained per mole of MnO₄⁻, 5 Faradays are required."},{"id":"PC-07","subject":"Chemistry","chapter":"Chemical Kinetics","type":"Single Choice","question":"For a first-order reaction, the time required for 99.9% completion is approximately how many times the half-life (t₁/₂)?","options":["2 times","5 times","10 times","100 times"],"answer":2,"ncert":"NCERT Class XII Ch-4","explanation":"t_99.9% = (2.303 / k) log(100 / 0.1) = (2.303 × 3) / k ≈ 10 × (0.693 / k) = 10 t₁/₂."},{"id":"PC-08","subject":"Chemistry","chapter":"Solutions","type":"Single Choice","question":"Which of the following 0.1 M aqueous solutions will exhibit the highest boiling point?","options":["Glucose","NaCl","CaCl₂","Al₂(SO₄)₃"],"answer":3,"ncert":"NCERT Class XII Ch-2","explanation":"Elevation in boiling point ΔT_b = i·K_b·m. Al₂(SO₄)₃ dissociates into 5 ions (i = 5), giving the largest ΔT_b."}]}],"mistakes":[],"bookmarks":[]}</script>
+
+  <script>
+    // 1. BUILT-IN STARTER PRACTICE SETS (Organized into Named Multi-Set Vault Entries)
+    const STARTER_PRACTICE_SETS = [
+      {
+        id: "SET-STARTER-MOCK-01",
+        title: "NEET UG Full Mini-Mock (All 4 Subjects)",
+        createdAt: "Built-in Starter",
+        bestScore: null,
+        questions: [
+          {
+            id: "M1-PHY-1",
+            subject: "Physics",
+            chapter: "Units & Measurements",
+            type: "Single Choice",
+            question: "If force (F), velocity (V), and time (T) are taken as fundamental units, then the dimensions of mass are:",
+            options: ["[F V T⁻¹]", "[F V T⁻²]", "[F V⁻¹ T⁻¹]", "[F V⁻¹ T]"],
+            answer: 3,
+            ncert: "NCERT Class XI Ch-2",
+            explanation: "From Newton's second law, F = m·a = m·(V/T) ⇒ m = F·T / V = [F V⁻¹ T]."
+          },
+          {
+            id: "M1-PHY-2",
+            subject: "Physics",
+            chapter: "Electrostatics",
+            type: "Assertion-Reason",
+            question: "Assertion (A): No work is done in moving a test charge from one point to another over an equipotential surface.\nReason (R): Electric field is always normal to the equipotential surface at every point.\n\nChoose the correct option:",
+            options: [
+              "Both A and R are true and R is the correct explanation of A",
+              "Both A and R are true but R is NOT the correct explanation of A",
+              "A is true but R is false",
+              "A is false but R is true"
+            ],
+            answer: 0,
+            ncert: "NCERT Class XII Ch-2",
+            explanation: "Work done W = q(V_B - V_A). Since V_B = V_A on an equipotential surface, W = 0. Because dV = -E·dr = 0, E is perpendicular to dr along the surface."
+          },
+          {
+            id: "M1-PHY-3",
+            subject: "Physics",
+            chapter: "Current Electricity",
+            type: "Single Choice",
+            question: "A copper wire of length L and radius r has resistance R. If it is stretched uniformly to double its original length, its new resistance becomes:",
+            options: ["2R", "4R", "R/2", "R/4"],
+            answer: 1,
+            ncert: "NCERT Class XII Ch-3",
+            explanation: "Volume remains constant (A₁L₁ = A₂L₂). When L₂ = 2L₁, A₂ = A₁/2. Since R = ρL/A, R₂ = ρ(2L₁)/(A₁/2) = 4R."
+          },
+          {
+            id: "M1-CHM-1",
+            subject: "Chemistry",
+            chapter: "Chemical Bonding",
+            type: "Single Choice",
+            question: "Which among the following species has a regular tetrahedral geometry with zero dipole moment?",
+            options: ["SF₄", "XeF₄", "BF₄⁻", "NH₃"],
+            answer: 2,
+            ncert: "NCERT Class XI Ch-4",
+            explanation: "BF₄⁻ has sp³ hybridization with 4 bond pairs and 0 lone pairs, giving a symmetrical tetrahedral geometry and μ = 0."
+          },
+          {
+            id: "M1-CHM-2",
+            subject: "Chemistry",
+            chapter: "Coordination Compounds",
+            type: "Single Choice",
+            question: "The spin-only magnetic moment of [Fe(CN)₆]³⁻ complex ion is (Atomic no. of Fe = 26):",
+            options: ["1.73 BM", "2.84 BM", "4.90 BM", "5.92 BM"],
+            answer: 0,
+            ncert: "NCERT Class XII Ch-9",
+            explanation: "Fe³⁺ is 3d⁵. CN⁻ is a strong field ligand causing pairing (t₂g⁵ eg⁰), leaving 1 unpaired electron. μ = √(1(1+2)) = √3 ≈ 1.73 BM."
+          },
+          {
+            id: "M1-CHM-3",
+            subject: "Chemistry",
+            chapter: "Aldehydes & Ketones",
+            type: "Assertion-Reason",
+            question: "Assertion (A): Methanal (HCHO) undergoes Cannizzaro reaction on heating with concentrated NaOH.\nReason (R): Methanal does not contain any α-hydrogen atom.\n\nChoose the correct option:",
+            options: [
+              "Both A and R are true and R is the correct explanation of A",
+              "Both A and R are true but R is NOT the correct explanation of A",
+              "A is true but R is false",
+              "A is false but R is true"
+            ],
+            answer: 0,
+            ncert: "NCERT Class XII Ch-12",
+            explanation: "Aldehydes lacking α-hydrogens (like HCHO and C₆H₅CHO) undergo self oxidation-reduction (Cannizzaro reaction) in concentrated alkali."
+          },
+          {
+            id: "M1-BOT-1",
+            subject: "Botany",
+            chapter: "Cell Cycle & Division",
+            type: "Single Choice",
+            question: "During which stage of Prophase-I of meiosis does crossing over occur between non-sister chromatids of homologous chromosomes?",
+            options: ["Leptotene", "Zygotene", "Pachytene", "Diplotene"],
+            answer: 2,
+            ncert: "NCERT Class XI Ch-10",
+            explanation: "Crossing over is an enzyme-mediated process (recombinase) that takes place during the Pachytene stage of Prophase-I."
+          },
+          {
+            id: "M1-BOT-2",
+            subject: "Botany",
+            chapter: "Photosynthesis in Higher Plants",
+            type: "Single Choice",
+            question: "In C₄ plants (like Maize and Sorghum), the primary CO₂ acceptor and the enzyme responsible for primary carboxylation in mesophyll cells are respectively:",
+            options: ["RuBP and RuBisCO", "PEP and PEPcase", "OAA and RuBisCO", "PGA and PEPcase"],
+            answer: 1,
+            ncert: "NCERT Class XI Ch-13",
+            explanation: "In C₄ plants, the 3-carbon molecule phosphoenol pyruvate (PEP) in mesophyll cells accepts CO₂ catalyzed by PEP carboxylase (PEPcase)."
+          },
+          {
+            id: "M1-BOT-3",
+            subject: "Botany",
+            chapter: "Molecular Basis of Inheritance",
+            type: "Single Choice",
+            question: "In a double-stranded DNA molecule, if cytosine constitutes 18% of the total bases, what is the percentage of adenine?",
+            options: ["18%", "32%", "36%", "64%"],
+            answer: 1,
+            ncert: "NCERT Class XII Ch-6",
+            explanation: "By Chargaff's rule: [C] = [G] = 18%, so C + G = 36%. Remaining A + T = 100% - 36% = 64%. Since [A] = [T], [A] = 32%."
+          },
+          {
+            id: "M1-ZOO-1",
+            subject: "Zoology",
+            chapter: "Human Reproduction",
+            type: "Single Choice",
+            question: "Which hormone reaches its peak level in the middle of a 28-day menstrual cycle (around day 14) to induce rupture of the Graafian follicle and ovulation?",
+            options: ["Progesterone", "Luteinizing Hormone (LH)", "FSH", "Oxytocin"],
+            answer: 1,
+            ncert: "NCERT Class XII Ch-3",
+            explanation: "Rapid secretion of LH leading to its maximum level during the mid-cycle (called 'LH surge') induces rupture of Graafian follicle and release of ovum."
+          },
+          {
+            id: "M1-ZOO-2",
+            subject: "Zoology",
+            chapter: "Body Fluids & Circulation",
+            type: "Single Choice",
+            question: "In a standard Electrocardiogram (ECG), the QRS complex represents:",
+            options: [
+              "Depolarization of the atria",
+              "Repolarization of the atria",
+              "Depolarization of the ventricles",
+              "Repolarization of the ventricles"
+            ],
+            answer: 2,
+            ncert: "NCERT Class XI Ch-18",
+            explanation: "P-wave = atrial depolarization; QRS complex = ventricular depolarization (initiates ventricular contraction); T-wave = ventricular repolarization."
+          },
+          {
+            id: "M1-ZOO-3",
+            subject: "Zoology",
+            chapter: "Biotechnology & its Applications",
+            type: "Single Choice",
+            question: "The first clinical gene therapy was given in 1990 to a 4-year-old girl with a deficiency of which enzyme?",
+            options: [
+              "Phenylalanine hydroxylase",
+              "Adenosine deaminase (ADA)",
+              "Tyrosinase",
+              "Glucose-6-phosphate dehydrogenase"
+            ],
+            answer: 1,
+            ncert: "NCERT Class XII Ch-12",
+            explanation: "Adenosine deaminase (ADA) deficiency causes Severe Combined Immunodeficiency (SCID) and was treated using functional ADA cDNA introduced into lymphocytes."
+          }
+        ]
+      },
+      {
+        id: "SET-STARTER-BIO-02",
+        title: "NCERT Biology Line-by-Line High Yield",
+        createdAt: "Built-in Starter",
+        bestScore: null,
+        questions: [
+          {
+            id: "BIO-01",
+            subject: "Botany",
+            chapter: "Sexual Reproduction in Flowering Plants",
+            type: "Statement-Based",
+            question: "Statement I: Cleistogamous flowers are invariably autogamous as there is no chance of cross-pollen landing on the stigma.\nStatement II: Cleistogamous flowers produce assured seed-set even in the absence of pollinators.\n\nChoose the correct option:",
+            options: [
+              "Both Statement I and Statement II are correct",
+              "Both Statement I and Statement II are incorrect",
+              "Statement I is correct but Statement II is incorrect",
+              "Statement I is incorrect but Statement II is correct"
+            ],
+            answer: 0,
+            ncert: "NCERT Class XII Ch-2",
+            explanation: "Cleistogamous flowers (e.g., Viola, Oxalis, Commelina) never open, guaranteeing self-pollination and assured seed set without pollinators."
+          },
+          {
+            id: "BIO-02",
+            subject: "Botany",
+            chapter: "Principles of Inheritance",
+            type: "Single Choice",
+            question: "In a Mendelian dihybrid cross between round-yellow (RRYY) and wrinkled-green (rryy) pea seeds, what fraction of the F₂ progeny will be phenotypically round and green?",
+            options: ["9 / 16", "3 / 16", "1 / 16", "4 / 16"],
+            answer: 1,
+            ncert: "NCERT Class XII Ch-5",
+            explanation: "The F₂ phenotypic ratio of a dihybrid cross is 9 (Round Yellow) : 3 (Round Green) : 3 (Wrinkled Yellow) : 1 (Wrinkled Green)."
+          },
+          {
+            id: "BIO-03",
+            subject: "Botany",
+            chapter: "Respiration in Plants",
+            type: "Single Choice",
+            question: "How many ATP molecules are directly synthesized through substrate-level phosphorylation during the complete oxidation of one molecule of glucose in aerobic respiration?",
+            options: ["2 ATP", "4 ATP", "6 ATP", "38 ATP"],
+            answer: 1,
+            ncert: "NCERT Class XI Ch-14",
+            explanation: "Net 2 ATP in Glycolysis + 2 GTP (ATP) in Krebs cycle (from 2 turns of Acetyl-CoA) = 4 ATP via substrate-level phosphorylation."
+          },
+          {
+            id: "BIO-04",
+            subject: "Botany",
+            chapter: "Biological Classification",
+            type: "Single Choice",
+            question: "Viroids differ from viruses in having:",
+            options: [
+              "DNA molecules without protein coat",
+              "RNA molecules with protein coat",
+              "Free low-molecular-weight RNA without protein coat",
+              "DNA molecules with protein coat"
+            ],
+            answer: 2,
+            ncert: "NCERT Class XI Ch-2",
+            explanation: "Discovered by T.O. Diener (1971), viroids are infectious agents smaller than viruses consisting solely of free, low-molecular-weight RNA lacking a capsid."
+          },
+          {
+            id: "BIO-05",
+            subject: "Zoology",
+            chapter: "Breathing & Exchange of Gases",
+            type: "Single Choice",
+            question: "Which of the following conditions in tissues favors the dissociation of oxyhaemoglobin to release O₂?",
+            options: [
+              "High pO₂, low pCO₂, low H⁺ concentration, low temperature",
+              "Low pO₂, high pCO₂, high H⁺ concentration, high temperature",
+              "High pO₂, high pCO₂, low H⁺ concentration, high temperature",
+              "Low pO₂, low pCO₂, low H⁺ concentration, low temperature"
+            ],
+            answer: 1,
+            ncert: "NCERT Class XI Ch-17",
+            explanation: "In metabolically active tissues, low pO₂, high pCO₂, lower pH (high [H⁺]), and higher temperature shift the oxygen dissociation curve to the right."
+          },
+          {
+            id: "BIO-06",
+            subject: "Zoology",
+            chapter: "Excretory Products & Elimination",
+            type: "Statement-Based",
+            question: "Statement I: The descending limb of Loop of Henle is permeable to water but almost impermeable to electrolytes.\nStatement II: The ascending limb of Loop of Henle is impermeable to water but allows transport of electrolytes actively or passively.\n\nChoose the correct option:",
+            options: [
+              "Both Statement I and Statement II are correct",
+              "Both Statement I and Statement II are incorrect",
+              "Statement I is correct but Statement II is incorrect",
+              "Statement I is incorrect but Statement II is correct"
+            ],
+            answer: 0,
+            ncert: "NCERT Class XI Ch-19",
+            explanation: "This differential permeability between descending and ascending limbs drives the counter-current mechanism to concentrate filtrate."
+          },
+          {
+            id: "BIO-07",
+            subject: "Zoology",
+            chapter: "Locomotion & Movement",
+            type: "Single Choice",
+            question: "During skeletal muscle contraction, which of the following bands/zones decreases in length or disappears?",
+            options: ["A-band only", "I-band and H-zone", "A-band and Z-line", "Myosin filament length"],
+            answer: 1,
+            ncert: "NCERT Class XI Ch-20",
+            explanation: "According to the sliding filament theory, thin actin filaments slide over thick myosin filaments; I-band shortens, H-zone narrows/disappears, while A-band remains unchanged."
+          },
+          {
+            id: "BIO-08",
+            subject: "Zoology",
+            chapter: "Evolution",
+            type: "Assertion-Reason",
+            question: "Assertion (A): Forelimbs of whales, bats, cheetah, and humans are examples of homologous organs.\nReason (R): They share a similar anatomical pattern of bones (humerus, radius, ulna, carpals) but perform different functions due to divergent evolution.\n\nChoose the correct option:",
+            options: [
+              "Both A and R are true and R is the correct explanation of A",
+              "Both A and R are true but R is NOT the correct explanation of A",
+              "A is true but R is false",
+              "A is false but R is true"
+            ],
+            answer: 0,
+            ncert: "NCERT Class XII Ch-7",
+            explanation: "Homology indicates common ancestry and divergent evolution—same basic skeletal structure adapted for different functions."
+          }
+        ]
+      },
+      {
+        id: "SET-STARTER-PC-03",
+        title: "Physics & Chemistry Numericals Booster",
+        createdAt: "Built-in Starter",
+        bestScore: null,
+        questions: [
+          {
+            id: "PC-01",
+            subject: "Physics",
+            chapter: "Kinematics",
+            type: "Single Choice",
+            question: "A ball is thrown vertically upwards with a velocity of 20 m/s from the top of a multistorey building of height 25 m. How long will it take before the ball hits the ground? (Take g = 10 m/s²)",
+            options: ["2 s", "3 s", "5 s", "7 s"],
+            answer: 2,
+            ncert: "NCERT Class XI Ch-3",
+            explanation: "Using s = ut + ½gt² with upward as positive: -25 = 20t - 5t² ⇒ t² - 4t - 5 = 0 ⇒ (t - 5)(t + 1) = 0 ⇒ t = 5 s."
+          },
+          {
+            id: "PC-02",
+            subject: "Physics",
+            chapter: "Ray Optics",
+            type: "Single Choice",
+            question: "A convex lens of focal length 20 cm is placed in contact with a concave lens of focal length 40 cm. The power of the combination is:",
+            options: ["+2.5 D", "-2.5 D", "+5.0 D", "+7.5 D"],
+            answer: 0,
+            ncert: "NCERT Class XII Ch-9",
+            explanation: "P = P₁ + P₂ = (100 / +20) + (100 / -40) = +5.0 D - 2.5 D = +2.5 D."
+          },
+          {
+            id: "PC-03",
+            subject: "Physics",
+            chapter: "Thermodynamics",
+            type: "Single Choice",
+            question: "In an adiabatic expansion of an ideal monoatomic gas, if its volume increases by 8 times, the ratio of final temperature to initial temperature (T₂ / T₁) is:",
+            options: ["1 / 4", "1 / 2", "1 / 8", "1 / 16"],
+            answer: 0,
+            ncert: "NCERT Class XI Ch-12",
+            explanation: "For monoatomic gas, γ = 5/3. TV^(γ-1) = constant ⇒ T₂/T₁ = (V₁/V₂)^(2/3) = (1/8)^(2/3) = 1/4."
+          },
+          {
+            id: "PC-04",
+            subject: "Physics",
+            chapter: "Atoms & Nuclei",
+            type: "Single Choice",
+            question: "According to Bohr's model, the radius of the 3rd stationary orbit of a hydrogen atom in terms of Bohr radius (a₀) is:",
+            options: ["3 a₀", "6 a₀", "9 a₀", "27 a₀"],
+            answer: 2,
+            ncert: "NCERT Class XII Ch-12",
+            explanation: "Radius r_n = n² a₀ / Z. For hydrogen (Z=1) and n=3, r₃ = 3² a₀ = 9 a₀."
+          },
+          {
+            id: "PC-05",
+            subject: "Chemistry",
+            chapter: "Equilibrium",
+            type: "Single Choice",
+            question: "The pH of a 10⁻⁸ M aqueous solution of HCl at 298 K is closest to:",
+            options: ["8.00", "7.00", "6.98", "6.00"],
+            answer: 2,
+            ncert: "NCERT Class XI Ch-7",
+            explanation: "Total [H⁺] = [H⁺]_HCl + [H⁺]_water ≈ 10⁻⁸ + 10⁻⁷ = 1.1 × 10⁻⁷ M. pH = -log(1.1 × 10⁻⁷) ≈ 6.96."
+          },
+          {
+            id: "PC-06",
+            subject: "Chemistry",
+            chapter: "Electrochemistry",
+            type: "Single Choice",
+            question: "How many Faradays of electricity are required to reduce 1 mole of MnO₄⁻ ions to Mn²⁺ ions in acidic medium?",
+            options: ["1 F", "3 F", "5 F", "7 F"],
+            answer: 2,
+            ncert: "NCERT Class XII Ch-3",
+            explanation: "MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O. Since 5 moles of electrons are gained per mole of MnO₄⁻, 5 Faradays are required."
+          },
+          {
+            id: "PC-07",
+            subject: "Chemistry",
+            chapter: "Chemical Kinetics",
+            type: "Single Choice",
+            question: "For a first-order reaction, the time required for 99.9% completion is approximately how many times the half-life (t₁/₂)?",
+            options: ["2 times", "5 times", "10 times", "100 times"],
+            answer: 2,
+            ncert: "NCERT Class XII Ch-4",
+            explanation: "t_99.9% = (2.303 / k) log(100 / 0.1) = (2.303 × 3) / k ≈ 10 × (0.693 / k) = 10 t₁/₂."
+          },
+          {
+            id: "PC-08",
+            subject: "Chemistry",
+            chapter: "Solutions",
+            type: "Single Choice",
+            question: "Which of the following 0.1 M aqueous solutions will exhibit the highest boiling point?",
+            options: ["Glucose", "NaCl", "CaCl₂", "Al₂(SO₄)₃"],
+            answer: 3,
+            ncert: "NCERT Class XII Ch-2",
+            explanation: "Elevation in boiling point ΔT_b = i·K_b·m. Al₂(SO₄)₃ dissociates into 5 ions (i = 5), giving the largest ΔT_b."
+          }
+        ]
+      }
+    ];
+
+    // 2. PERSISTENT STATE KEYS
+    const STORAGE_KEYS = {
+      VAULT_SETS: 'neetpulse_vault_sets_v2',
+      MISTAKES: 'neetpulse_mistakes_v2',
+      BOOKMARKS: 'neetpulse_bookmarks_v2',
+      STATS: 'neetpulse_stats_v2',
+      NAME: 'neetpulse_candidate_name_v2',
+      THEME: 'neetpulse_theme_v2'
+    };
+
+    let savedPracticeSets = [];
+    let bookmarkedIds = new Set();
+    let mistakeBank = [];
+    let userStats = { testsTaken: 0, totalCorrect: 0, totalAttempted: 0 };
+    let currentTheme = 'dark'; // Default to sleek Dark Theme
+
+    // Active Exam/Practice Session State
+    let session = {
+      active: false,
+      activeSetId: null,
+      mode: 'cbt', // 'cbt' | 'practice'
+      title: 'NEET CBT Mock Test',
+      questions: [],
+      responses: {},
+      statuses: {},
+      timeSpent: {},
+      currentIndex: 0,
+      activeSubjectFilter: 'All',
+      totalSecondsLeft: 3600,
+      timerInterval: null,
+      qTimerInterval: null
+    };
+
+    // 3. INITIALIZATION
+    window.onload = function () {
+      loadPersistedData();
+      applyTheme(currentTheme);
+      updateDashboardUI();
+      initScratchpadCanvas();
+      initBatchDropzone();
+      setupKeyboardShortcuts();
+    };
+
+    function loadPersistedData() {
+      try {
+        // Check if this HTML file was downloaded with an embedded vault snapshot
+        const seedScript = document.getElementById('embeddedVaultSeed');
+        let embeddedSeed = null;
+        if (seedScript && seedScript.textContent && seedScript.textContent.trim() !== 'null') {
+          try {
+            embeddedSeed = JSON.parse(seedScript.textContent);
+          } catch (e) {}
+        }
+
+        const storedSetsRaw = localStorage.getItem(STORAGE_KEYS.VAULT_SETS);
+        if (storedSetsRaw) {
+          savedPracticeSets = JSON.parse(storedSetsRaw);
+        } else if (embeddedSeed && Array.isArray(embeddedSeed.sets)) {
+          savedPracticeSets = embeddedSeed.sets;
+          persistVaultSets();
+        } else {
+          savedPracticeSets = JSON.parse(JSON.stringify(STARTER_PRACTICE_SETS));
+          persistVaultSets();
+        }
+
+        const savedBookmarks = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKMARKS) || 'null');
+        if (savedBookmarks) {
+          bookmarkedIds = new Set(savedBookmarks);
+        } else if (embeddedSeed && Array.isArray(embeddedSeed.bookmarks)) {
+          bookmarkedIds = new Set(embeddedSeed.bookmarks);
+        }
+
+        const savedMistakes = JSON.parse(localStorage.getItem(STORAGE_KEYS.MISTAKES) || 'null');
+        if (savedMistakes) {
+          mistakeBank = savedMistakes;
+        } else if (embeddedSeed && Array.isArray(embeddedSeed.mistakes)) {
+          mistakeBank = embeddedSeed.mistakes;
+        }
+
+        userStats = JSON.parse(localStorage.getItem(STORAGE_KEYS.STATS) || '{"testsTaken":0,"totalCorrect":0,"totalAttempted":0}');
+
+        const savedName = localStorage.getItem(STORAGE_KEYS.NAME);
+        if (savedName) {
+          document.getElementById('candidateNameInput').value = savedName;
+        }
+
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+        if (savedTheme) {
+          currentTheme = savedTheme;
+        } else {
+          currentTheme = 'dark';
+        }
+      } catch (e) {
+        savedPracticeSets = JSON.parse(JSON.stringify(STARTER_PRACTICE_SETS));
+      }
+    }
+
+    function persistVaultSets() {
+      try {
+        const serialized = JSON.stringify(savedPracticeSets);
+        localStorage.setItem(STORAGE_KEYS.VAULT_SETS, serialized);
+        updateStorageQuotaBadge(serialized.length);
+        return true;
+      } catch (err) {
+        showToast('Browser storage quota almost full! Please export a backup or delete old sets.', 'error');
+        return false;
+      }
+    }
+
+    function updateStorageQuotaBadge(bytesUsed) {
+      const kb = Math.round((bytesUsed || JSON.stringify(savedPracticeSets).length) / 1024);
+      const label = document.getElementById('storageQuotaLabel');
+      if (label) {
+        label.textContent = `Vault Size: ${kb} KB saved`;
+      }
+    }
+
+    function getAllVaultQuestions() {
+      const flat = [];
+      savedPracticeSets.forEach(set => {
+        if (Array.isArray(set.questions)) {
+          set.questions.forEach(q => flat.push(q));
+        }
+      });
+      return flat;
+    }
+
+    function saveCandidateName() {
+      const val = document.getElementById('candidateNameInput').value.trim() || 'NEET Aspirant';
+      localStorage.setItem(STORAGE_KEYS.NAME, val);
+      showToast('Candidate name saved!', 'success');
+    }
+
+    // 4. THEME SWITCHER (DARK DEFAULT / LIGHT / SEPIA)
+    function cycleTheme() {
+      const order = ['dark', 'light', 'sepia'];
+      currentTheme = order[(order.indexOf(currentTheme) + 1) % order.length];
+      applyTheme(currentTheme);
+      localStorage.setItem(STORAGE_KEYS.THEME, currentTheme);
+      showToast(`Switched to ${currentTheme.toUpperCase()} theme`);
+    }
+
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      html.classList.remove('light', 'dark', 'sepia');
+      html.classList.add(theme);
+      const icon = theme === 'dark' ? '🌙' : theme === 'light' ? '☀️' : '📜';
+      const name = theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : 'Sepia';
+
+      const dIcon = document.getElementById('dashThemeIcon');
+      const dLabel = document.getElementById('dashThemeLabel');
+      const cIcon = document.getElementById('cbtThemeIcon');
+      if (dIcon) dIcon.textContent = icon;
+      if (dLabel) dLabel.textContent = name;
+      if (cIcon) cIcon.textContent = icon;
+    }
+
+    function setQuestionFont(size) {
+      const area = document.getElementById('questionScrollArea');
+      area.classList.remove('q-font-sm', 'q-font-md', 'q-font-lg');
+      area.classList.add(`q-font-${size}`);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : type === 'error'
+        ? 'bg-rose-600 text-white'
+        : 'bg-slate-800 text-cyan-300 border-cyan-500/30';
+      el.className = `${bg} text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl border border-white/10 transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // 5. DASHBOARD & MULTI-SET PRACTICE VAULT RENDERING
+    function updateDashboardUI() {
+      const allQs = getAllVaultQuestions();
+      document.getElementById('totalSavedSetsCount').textContent = savedPracticeSets.length;
+      document.getElementById('statSavedSets').textContent = savedPracticeSets.length;
+      document.getElementById('totalBankCount').textContent = allQs.length;
+      document.getElementById('mistakeBadgeCount').textContent = mistakeBank.length;
+      document.getElementById('statTestsTaken').textContent = userStats.testsTaken;
+      document.getElementById('statBookmarked').textContent = bookmarkedIds.size;
+
+      const avgAcc = userStats.totalAttempted > 0
+        ? Math.round((userStats.totalCorrect / userStats.totalAttempted) * 100)
+        : 0;
+      document.getElementById('statAvgAccuracy').textContent = `${avgAcc}%`;
+
+      updateStorageQuotaBadge();
+      renderPracticeVault();
+    }
+
+    function renderPracticeVault() {
+      const grid = document.getElementById('practiceSetsGrid');
+      const query = (document.getElementById('vaultSearchInput')?.value || '').toLowerCase().trim();
+
+      const filtered = savedPracticeSets.filter(set => {
+        if (!query) return true;
+        const inTitle = set.title.toLowerCase().includes(query);
+        const inSubj = set.questions.some(q => (q.subject || '').toLowerCase().includes(query));
+        return inTitle || inSubj;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full surface-card bg-[#111827] light:bg-white rounded-2xl p-10 text-center border border-dashed border-slate-700 light:border-slate-300 space-y-3">
+            <div class="text-4xl">📭</div>
+            <h4 class="font-extrabold text-base">No Practice Sets Found</h4>
+            <p class="text-xs text-slate-400">Import .json or .csv question sets to build your personal offline NEET vault.</p>
+            <button onclick="openImportModal()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Import Practice Set</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(set => {
+        const subjects = [...new Set(set.questions.map(q => q.subject))];
+        const maxScore = set.questions.length * 4;
+        const bestBadge = set.bestScore !== null && set.bestScore !== undefined
+          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 light:text-emerald-700 border border-emerald-500/25">Best: ${set.bestScore}/${maxScore}</span>`
+          : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 light:bg-slate-100 text-slate-400">Not Attempted</span>`;
+
+        return `
+          <div class="surface-card bg-[#111827] light:bg-white rounded-2xl p-5 border border-slate-800 light:border-slate-200 hover:border-cyan-500/50 transition flex flex-col justify-between gap-4 shadow-sm">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-cyan-500/15 light:bg-blue-100 text-cyan-400 light:text-blue-700 border border-cyan-500/20">
+                  ${set.questions.length} Questions
+                </span>
+                <div class="flex items-center gap-1">
+                  <button onclick="renamePracticeSet('${set.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 light:hover:bg-slate-100 text-slate-400 hover:text-cyan-400 text-xs" title="Rename Set">✏️</button>
+                  <button onclick="exportSingleSet('${set.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 light:hover:bg-slate-100 text-slate-400 hover:text-emerald-400 text-xs" title="Export Set JSON">⬇️</button>
+                  <button onclick="deletePracticeSet('${set.id}')" class="p-1.5 rounded-lg hover:bg-rose-950/60 light:hover:bg-rose-50 text-slate-400 hover:text-rose-400 text-xs" title="Delete Set">🗑️</button>
+                </div>
+              </div>
+
+              <h4 class="font-extrabold text-base leading-snug line-clamp-2" title="${set.title}">${set.title}</h4>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${subjects.map(s => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#1E293B] light:bg-slate-100 text-slate-300 light:text-slate-600">${s}</span>`).join('')}
+              </div>
+
+              <div class="flex items-center justify-between pt-1 text-[11px] text-slate-400">
+                <span>Added: ${set.createdAt || 'Saved'}</span>
+                ${bestBadge}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 light:border-slate-200">
+              <button onclick="launchSavedSet('${set.id}', 'cbt')" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs transition flex items-center justify-center gap-1 shadow-xs">
+                <span>🖥️ CBT Mock</span>
+              </button>
+              <button onclick="launchSavedSet('${set.id}', 'practice')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition flex items-center justify-center gap-1 shadow-xs">
+                <span>⚡ Practice</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Vault CRUD Operations
+    function launchSavedSet(setId, mode) {
+      const set = savedPracticeSets.find(s => s.id === setId);
+      if (!set || !set.questions.length) {
+        showToast('This set has no questions.', 'error');
+        return;
+      }
+      const durationMins = set.questions.length === 180 ? 180 : Math.max(5, set.questions.length);
+      launchSession({
+        activeSetId: set.id,
+        mode,
+        title: set.title,
+        questions: JSON.parse(JSON.stringify(set.questions)),
+        durationMins
+      });
+    }
+
+    function renamePracticeSet(setId) {
+      const set = savedPracticeSets.find(s => s.id === setId);
+      if (!set) return;
+      // Inline prompt alternative using toast/input modal? Use clean inline prompt replacement via small custom dialog or input
+      const cardButtons = document.querySelectorAll(`[onclick="renamePracticeSet('${setId}')"]`);
+      const newTitle = window.prompt ? null : null; // Explicitly avoiding alert/confirm/prompt per rules
+      openRenameInlineDialog(set);
+    }
+
+    function openRenameInlineDialog(set) {
+      const existing = document.getElementById('inlineRenameOverlay');
+      if (existing) existing.remove();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'inlineRenameOverlay';
+      overlay.className = 'fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4';
+      overlay.innerHTML = `
+        <div class="bg-[#111827] light:bg-white border border-slate-700 light:border-slate-200 rounded-2xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
+          <h4 class="font-extrabold text-base">Rename Practice Set</h4>
+          <input id="renameInputField" type="text" value="${set.title.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl text-sm bg-[#0B0F19] light:bg-slate-100 border border-slate-700 light:border-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+          <div class="flex justify-end gap-2">
+            <button onclick="document.getElementById('inlineRenameOverlay').remove()" class="px-3.5 py-2 rounded-xl bg-slate-800 light:bg-slate-200 text-xs font-bold">Cancel</button>
+            <button id="confirmRenameBtn" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold">Save Name</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const input = document.getElementById('renameInputField');
+      input.focus();
+      input.select();
+
+      document.getElementById('confirmRenameBtn').onclick = () => {
+        const val = input.value.trim();
+        if (val) {
+          set.title = val;
+          persistVaultSets();
+          updateDashboardUI();
+          showToast('Practice set renamed!', 'success');
+        }
+        overlay.remove();
+      };
+    }
+
+    function deletePracticeSet(setId) {
+      const existing = document.getElementById('inlineDeleteOverlay');
+      if (existing) existing.remove();
+      const set = savedPracticeSets.find(s => s.id === setId);
+      if (!set) return;
+
+      const overlay = document.createElement('div');
+      overlay.id = 'inlineDeleteOverlay';
+      overlay.className = 'fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4';
+      overlay.innerHTML = `
+        <div class="bg-[#111827] light:bg-white border border-slate-700 light:border-slate-200 rounded-2xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
+          <h4 class="font-extrabold text-base text-rose-400">Delete Practice Set?</h4>
+          <p class="text-xs text-slate-400">Are you sure you want to delete <strong>"${set.title}"</strong> (${set.questions.length} Qs) from your saved vault?</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="document.getElementById('inlineDeleteOverlay').remove()" class="px-3.5 py-2 rounded-xl bg-slate-800 light:bg-slate-200 text-xs font-bold">Cancel</button>
+            <button id="confirmDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Delete Set</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      document.getElementById('confirmDeleteBtn').onclick = () => {
+        savedPracticeSets = savedPracticeSets.filter(s => s.id !== setId);
+        persistVaultSets();
+        updateDashboardUI();
+        showToast('Practice set deleted.');
+        overlay.remove();
+      };
+    }
+
+    function exportSingleSet(setId) {
+      const set = savedPracticeSets.find(s => s.id === setId);
+      if (!set) return;
+      const blob = new Blob([JSON.stringify(set, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${set.title.replace(/[^a-z0-9]/gi, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Practice set exported as JSON!', 'success');
+    }
+
+    function exportAllSetsBackup() {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        sets: savedPracticeSets,
+        mistakes: mistakeBank,
+        bookmarks: [...bookmarkedIds]
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NEETPulse_Full_Vault_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full vault backup downloaded!', 'success');
+    }
+
+    // 6. COMBINED & CUSTOM SESSION LAUNCHERS
+    function startCombinedSession(mode) {
+      let allQs = getAllVaultQuestions();
+      if (allQs.length === 0) {
+        showToast('Your vault is empty! Import a question set first.', 'error');
+        return;
+      }
+
+      const orderMode = document.getElementById('cbtOrderSelect').value;
+      if (orderMode === 'subject') {
+        const subOrder = ['Physics', 'Chemistry', 'Botany', 'Zoology'];
+        allQs.sort((a, b) => {
+          const ia = subOrder.indexOf(a.subject);
+          const ib = subOrder.indexOf(b.subject);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+      } else {
+        allQs = allQs.sort(() => Math.random() - 0.5);
+      }
+
+      const durVal = document.getElementById('cbtDurationSelect').value;
+      const durationMins = durVal === 'auto' ? Math.max(5, allQs.length) : parseInt(durVal, 10);
+
+      launchSession({
+        activeSetId: null,
+        mode,
+        title: `Master Combined ${mode === 'cbt' ? 'CBT Mock' : 'Practice'} (${allQs.length} Qs)`,
+        questions: allQs,
+        durationMins
+      });
+    }
+
+    function startCustomTest() {
+      const selectedSubjs = Array.from(document.querySelectorAll('.custom-subj:checked')).map(el => el.value);
+      if (selectedSubjs.length === 0) {
+        showToast('Please select at least one subject!', 'error');
+        return;
+      }
+      const qCount = Math.max(1, parseInt(document.getElementById('customQCount').value, 10) || 15);
+      const mins = Math.max(1, parseInt(document.getElementById('customTimeMins').value, 10) || 15);
+
+      let pool = getAllVaultQuestions().filter(q => selectedSubjs.includes(q.subject));
+      if (pool.length === 0) {
+        showToast('No questions found for the selected subjects.', 'error');
+        return;
+      }
+      pool = pool.sort(() => Math.random() - 0.5).slice(0, qCount);
+
+      launchSession({
+        activeSetId: null,
+        mode: 'cbt',
+        title: `Custom Drill (${pool.length} Qs)`,
+        questions: pool,
+        durationMins: mins
+      });
+    }
+
+    function startStarredPractice() {
+      const starred = getAllVaultQuestions().filter(q => bookmarkedIds.has(q.id));
+      if (starred.length === 0) {
+        showToast('No starred questions yet! Click "Star Q" during any test.', 'error');
+        return;
+      }
+      launchSession({
+        activeSetId: null,
+        mode: 'practice',
+        title: `Starred Questions Revision (${starred.length} Qs)`,
+        questions: starred,
+        durationMins: Math.max(10, starred.length * 2)
+      });
+    }
+
+    function launchSession({ activeSetId, mode, title, questions, durationMins }) {
+      clearInterval(session.timerInterval);
+      clearInterval(session.qTimerInterval);
+
+      session = {
+        active: true,
+        activeSetId,
+        mode,
+        title,
+        questions,
+        responses: {},
+        statuses: {},
+        timeSpent: {},
+        currentIndex: 0,
+        activeSubjectFilter: 'All',
+        totalSecondsLeft: mode === 'cbt' ? durationMins * 60 : 0,
+        timerInterval: null,
+        qTimerInterval: null
+      };
+
+      questions.forEach((_, idx) => {
+        session.statuses[idx] = 'not-visited';
+        session.timeSpent[idx] = 0;
+      });
+
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('analyticsView').classList.add('hidden');
+      document.getElementById('cbtView').classList.remove('hidden');
+
+      document.getElementById('examModeTitle').textContent = title;
+      const badge = document.getElementById('examModeBadge');
+      const timerLabel = document.getElementById('timerLabel');
+
+      if (mode === 'practice') {
+        badge.textContent = 'SMART PRACTICE (INSTANT HINTS)';
+        badge.className = 'hidden sm:inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/40 text-emerald-200';
+        timerLabel.textContent = 'Elapsed:';
+      } else {
+        badge.textContent = 'NTA CBT EXAM MODE';
+        badge.className = 'hidden sm:inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200';
+        timerLabel.textContent = 'Time Left:';
+      }
+
+      document.getElementById('sidebarCandidateName').textContent =
+        document.getElementById('candidateNameInput').value.trim() || 'NEET Aspirant';
+
+      buildSubjectTabs();
+      goToQuestion(0);
+      startTimers();
+    }
+
+    // 7. TIMERS
+    function startTimers() {
+      updateTimerDisplay();
+      session.timerInterval = setInterval(() => {
+        if (!session.active) return;
+        if (session.mode === 'cbt') {
+          session.totalSecondsLeft--;
+          updateTimerDisplay();
+          if (session.totalSecondsLeft <= 0) {
+            clearInterval(session.timerInterval);
+            showToast('Time is up! Auto-submitting your exam...', 'error');
+            finalizeAndScoreExam();
+          }
+        } else {
+          session.totalSecondsLeft++;
+          updateTimerDisplay();
+        }
+      }, 1000);
+
+      session.qTimerInterval = setInterval(() => {
+        if (!session.active) return;
+        const idx = session.currentIndex;
+        session.timeSpent[idx] = (session.timeSpent[idx] || 0) + 1;
+        document.getElementById('perQuestionStopwatch').textContent = `Q Time: ${session.timeSpent[idx]}s`;
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const sec = Math.max(0, session.totalSecondsLeft);
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      const display = document.getElementById('examTimerDisplay');
+      display.textContent = `${h}:${m}:${s}`;
+
+      if (session.mode === 'cbt' && sec <= 300) {
+        display.className = 'text-sm sm:text-base font-extrabold text-rose-400 animate-pulse tracking-wider';
+      } else {
+        display.className = 'text-sm sm:text-base font-extrabold text-emerald-400 tracking-wider';
+      }
+    }
+
+    // 8. SUBJECT TABS & NTA 5-STATE QUESTION PALETTE
+    function buildSubjectTabs() {
+      const uniqueSubjs = ['All', ...new Set(session.questions.map(q => q.subject))];
+      const container = document.getElementById('subjectTabsContainer');
+      container.innerHTML = uniqueSubjs.map(subj => {
+        const isActive = session.activeSubjectFilter === subj;
+        const matchingIndices = session.questions
+          .map((q, idx) => ({ q, idx }))
+          .filter(item => subj === 'All' || item.q.subject === subj);
+        const answeredInTab = matchingIndices.filter(item => session.responses[item.idx] !== undefined).length;
+
+        return `
+          <button onclick="filterSubjectTab('${subj}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+            isActive
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'bg-[#1E293B] light:bg-white text-slate-300 light:text-slate-700 hover:bg-slate-700 light:hover:bg-blue-50'
+          }">
+            ${subj} (${answeredInTab}/${matchingIndices.length})
+          </button>
+        `;
+      }).join('');
+    }
+
+    function filterSubjectTab(subj) {
+      session.activeSubjectFilter = subj;
+      buildSubjectTabs();
+      renderPalette();
+
+      if (subj !== 'All') {
+        const firstIdx = session.questions.findIndex(q => q.subject === subj);
+        if (firstIdx !== -1 && session.questions[session.currentIndex].subject !== subj) {
+          goToQuestion(firstIdx);
+        }
+      }
+    }
+
+    function renderPalette() {
+      const grid = document.getElementById('questionPaletteGrid');
+      let cAnswered = 0, cNotAnswered = 0, cNotVisited = 0, cMarked = 0, cAnsweredMarked = 0;
+
+      session.questions.forEach((_, i) => {
+        const st = session.statuses[i];
+        if (st === 'answered') cAnswered++;
+        else if (st === 'not-answered') cNotAnswered++;
+        else if (st === 'marked') cMarked++;
+        else if (st === 'answered-marked') cAnsweredMarked++;
+        else cNotVisited++;
+      });
+
+      document.getElementById('countAnswered').textContent = cAnswered;
+      document.getElementById('countNotAnswered').textContent = cNotAnswered;
+      document.getElementById('countNotVisited').textContent = cNotVisited;
+      document.getElementById('countMarked').textContent = cMarked;
+      document.getElementById('countAnsweredMarked').textContent = cAnsweredMarked;
+
+      const filteredIndices = session.questions
+        .map((q, idx) => ({ q, idx }))
+        .filter(item => session.activeSubjectFilter === 'All' || item.q.subject === session.activeSubjectFilter);
+
+      document.getElementById('paletteSubjectHeader').textContent = `${session.activeSubjectFilter} Palette`;
+      document.getElementById('paletteTotalCount').textContent = `${filteredIndices.length} Qs`;
+
+      grid.innerHTML = filteredIndices.map(({ idx }) => {
+        const st = session.statuses[idx] || 'not-visited';
+        const activeClass = idx === session.currentIndex ? 'active-q' : '';
+        return `
+          <button onclick="goToQuestion(${idx})" class="nta-btn state-${st} ${activeClass}" title="Question ${idx + 1}">
+            ${idx + 1}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 9. RENDERING CURRENT QUESTION & OPTIONS
+    function goToQuestion(index) {
+      if (index < 0 || index >= session.questions.length) return;
+      session.currentIndex = index;
+
+      if (session.statuses[index] === 'not-visited') {
+        session.statuses[index] = 'not-answered';
+      }
+
+      const q = session.questions[index];
+      document.getElementById('qNumberLabel').textContent = `Question ${index + 1} of ${session.questions.length}`;
+      document.getElementById('qSubjectPill').textContent = q.subject;
+      document.getElementById('qTypeBadge').textContent = q.type || 'Single Choice';
+      document.getElementById('qChapterTag').textContent = `• ${q.chapter || 'NCERT High-Yield'}`;
+      document.getElementById('perQuestionStopwatch').textContent = `Q Time: ${session.timeSpent[index] || 0}s`;
+      document.getElementById('questionStem').textContent = q.question;
+
+      const bmBtn = document.getElementById('bookmarkQBtn');
+      if (bookmarkedIds.has(q.id)) {
+        bmBtn.innerHTML = `<span class="text-amber-400">★</span> <span class="text-amber-400 light:text-amber-600">Starred</span>`;
+      } else {
+        bmBtn.innerHTML = `<span>☆</span> <span>Star Q</span>`;
+      }
+
+      renderOptions();
+      buildSubjectTabs();
+      renderPalette();
+      document.getElementById('questionScrollArea').scrollTop = 0;
+    }
+
+    function renderOptions() {
+      const idx = session.currentIndex;
+      const q = session.questions[idx];
+      const selected = session.responses[idx];
+      const labels = ['A', 'B', 'C', 'D'];
+      const container = document.getElementById('optionsContainer');
+
+      container.innerHTML = q.options.map((optText, optIdx) => {
+        const isSelected = selected === optIdx;
+        let cardStyle = 'border-slate-800 light:border-slate-200 bg-[#111827] light:bg-slate-50/70 hover:border-cyan-500/60 light:hover:border-blue-400';
+        let badgeStyle = 'bg-[#1E293B] light:bg-white text-slate-300 light:text-slate-700 border-slate-700 light:border-slate-300';
+
+        if (session.mode === 'practice' && selected !== undefined) {
+          if (optIdx === q.answer) {
+            cardStyle = 'border-emerald-500 bg-emerald-950/40 light:bg-emerald-50 ring-2 ring-emerald-500/30';
+            badgeStyle = 'bg-emerald-600 text-white border-emerald-600';
+          } else if (isSelected && optIdx !== q.answer) {
+            cardStyle = 'border-rose-500 bg-rose-950/40 light:bg-rose-50 ring-2 ring-rose-500/30';
+            badgeStyle = 'bg-rose-600 text-white border-rose-600';
+          }
+        } else if (isSelected) {
+          cardStyle = 'border-cyan-500 light:border-blue-600 bg-cyan-950/30 light:bg-blue-50/90 ring-2 ring-cyan-500/30';
+          badgeStyle = 'bg-cyan-500 light:bg-blue-600 text-slate-950 light:text-white border-cyan-500';
+        }
+
+        return `
+          <div onclick="selectOption(${optIdx})" class="p-3.5 sm:p-4 rounded-xl border-2 cursor-pointer transition flex items-start gap-3.5 select-none ${cardStyle}">
+            <div class="w-8 h-8 rounded-lg border font-extrabold text-sm flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}">
+              ${labels[optIdx]}
+            </div>
+            <div class="flex-1 font-medium pt-0.5">${optText}</div>
+          </div>
+        `;
+      }).join('');
+
+      const expBox = document.getElementById('practiceExplanationBox');
+      if (session.mode === 'practice' && selected !== undefined) {
+        expBox.classList.remove('hidden');
+        const isCorrect = selected === q.answer;
+        const verdict = document.getElementById('practiceVerdictBadge');
+        if (isCorrect) {
+          expBox.className = 'max-w-4xl rounded-2xl p-5 border-2 border-emerald-500/40 bg-emerald-950/30 light:bg-emerald-50/80 space-y-2';
+          verdict.textContent = '✅ Correct Answer! (+4 Marks)';
+          verdict.className = 'text-sm font-extrabold text-emerald-400 light:text-emerald-700';
+        } else {
+          expBox.className = 'max-w-4xl rounded-2xl p-5 border-2 border-rose-500/40 bg-rose-950/30 light:bg-rose-50/80 space-y-2';
+          verdict.textContent = `❌ Incorrect! Correct Option: (${labels[q.answer]}) • (-1 Mark)`;
+          verdict.className = 'text-sm font-extrabold text-rose-400 light:text-rose-700';
+          saveToMistakeNotebook(q, selected);
+        }
+        document.getElementById('practiceNcertRef').textContent = q.ncert || 'NCERT Reference';
+        document.getElementById('practiceExplanationText').textContent = q.explanation || 'Review NCERT concept for detailed explanation.';
+      } else {
+        expBox.classList.add('hidden');
+      }
+    }
+
+    function selectOption(optIdx) {
+      const idx = session.currentIndex;
+      session.responses[idx] = optIdx;
+      if (session.mode === 'practice') {
+        session.statuses[idx] = 'answered';
+      }
+      renderOptions();
+      buildSubjectTabs();
+      renderPalette();
+    }
+
+    // 10. NTA BOTTOM ACTION BAR BUTTONS
+    function saveAndNext() {
+      const idx = session.currentIndex;
+      session.statuses[idx] = session.responses[idx] !== undefined ? 'answered' : 'not-answered';
+      buildSubjectTabs();
+      renderPalette();
+      if (idx + 1 < session.questions.length) {
+        goToQuestion(idx + 1);
+      } else {
+        showToast('Reached the last question! Click Submit Test when ready.', 'info');
+      }
+    }
+
+    function clearResponse() {
+      const idx = session.currentIndex;
+      delete session.responses[idx];
+      session.statuses[idx] = 'not-answered';
+      renderOptions();
+      buildSubjectTabs();
+      renderPalette();
+    }
+
+    function saveAndMarkForReview() {
+      const idx = session.currentIndex;
+      if (session.responses[idx] === undefined) {
+        showToast('Select an option first to Save & Mark for Review.', 'error');
+        return;
+      }
+      session.statuses[idx] = 'answered-marked';
+      buildSubjectTabs();
+      renderPalette();
+      if (idx + 1 < session.questions.length) goToQuestion(idx + 1);
+    }
+
+    function markForReviewAndNext() {
+      const idx = session.currentIndex;
+      session.statuses[idx] = session.responses[idx] !== undefined ? 'answered-marked' : 'marked';
+      buildSubjectTabs();
+      renderPalette();
+      if (idx + 1 < session.questions.length) goToQuestion(idx + 1);
+    }
+
+    function navigateQuestion(delta) {
+      const next = session.currentIndex + delta;
+      if (next >= 0 && next < session.questions.length) goToQuestion(next);
+    }
+
+    function toggleBookmarkCurrent() {
+      const q = session.questions[session.currentIndex];
+      if (bookmarkedIds.has(q.id)) {
+        bookmarkedIds.delete(q.id);
+        showToast('Removed from Starred Questions');
+      } else {
+        bookmarkedIds.add(q.id);
+        showToast('Question Starred for Revision!', 'success');
+      }
+      localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify([...bookmarkedIds]));
+      goToQuestion(session.currentIndex);
+    }
+
+    function toggleMobileSidebar() {
+      document.getElementById('ntaSidebar').classList.toggle('translate-x-full');
+    }
+
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        if (!session.active) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+        const key = e.key.toUpperCase();
+        if (key === '1' || key === 'A') selectOption(0);
+        else if (key === '2' || key === 'B') selectOption(1);
+        else if (key === '3' || key === 'C') selectOption(2);
+        else if (key === '4' || key === 'D') selectOption(3);
+        else if (key === 'ENTER') {
+          e.preventDefault();
+          saveAndNext();
+        } else if (key === 'M') {
+          markForReviewAndNext();
+        } else if (key === 'N' || e.key === 'ArrowRight') {
+          navigateQuestion(1);
+        } else if (key === 'P' || e.key === 'ArrowLeft') {
+          navigateQuestion(-1);
+        }
+      });
+    }
+
+    // 11. EXAM SUBMISSION & ANALYTICS SCORING (+4 / -1)
+    function confirmExitExam() {
+      openSubmitModal();
+    }
+
+    function openSubmitModal() {
+      let ans = 0, notAns = 0, marked = 0, notVis = 0;
+      session.questions.forEach((_, i) => {
+        const st = session.statuses[i];
+        if (st === 'answered' || st === 'answered-marked') ans++;
+        else if (st === 'marked') marked++;
+        else if (st === 'not-answered') notAns++;
+        else notVis++;
+      });
+
+      document.getElementById('modalSummaryAnswered').textContent = ans;
+      document.getElementById('modalSummaryNotAnswered').textContent = notAns;
+      document.getElementById('modalSummaryMarked').textContent = marked;
+      document.getElementById('modalSummaryNotVisited').textContent = notVis;
+      document.getElementById('submitConfirmModal').classList.remove('hidden');
+    }
+
+    function closeSubmitModal() {
+      document.getElementById('submitConfirmModal').classList.add('hidden');
+    }
+
+    function finalizeAndScoreExam() {
+      closeSubmitModal();
+      session.active = false;
+      clearInterval(session.timerInterval);
+      clearInterval(session.qTimerInterval);
+
+      let correct = 0, incorrect = 0, unattempted = 0, totalTime = 0;
+      const subjectStats = {};
+
+      session.questions.forEach((q, idx) => {
+        if (!subjectStats[q.subject]) {
+          subjectStats[q.subject] = { total: 0, correct: 0, incorrect: 0, unattempted: 0, score: 0 };
+        }
+        subjectStats[q.subject].total++;
+        totalTime += session.timeSpent[idx] || 0;
+
+        const resp = session.responses[idx];
+        if (resp === undefined) {
+          unattempted++;
+          subjectStats[q.subject].unattempted++;
+        } else if (resp === q.answer) {
+          correct++;
+          subjectStats[q.subject].correct++;
+          subjectStats[q.subject].score += 4;
+        } else {
+          incorrect++;
+          subjectStats[q.subject].incorrect++;
+          subjectStats[q.subject].score -= 1;
+          saveToMistakeNotebook(q, resp);
+        }
+      });
+
+      const totalQuestions = session.questions.length;
+      const maxMarks = totalQuestions * 4;
+      const totalScore = (correct * 4) - (incorrect * 1);
+      const attempted = correct + incorrect;
+      const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+      const avgTime = totalQuestions > 0 ? Math.round(totalTime / totalQuestions) : 0;
+
+      // Update best score on the specific set if launched from Vault
+      if (session.activeSetId) {
+        const targetSet = savedPracticeSets.find(s => s.id === session.activeSetId);
+        if (targetSet) {
+          if (targetSet.bestScore === null || totalScore > targetSet.bestScore) {
+            targetSet.bestScore = totalScore;
+            persistVaultSets();
+          }
+        }
+      }
+
+      userStats.testsTaken += 1;
+      userStats.totalCorrect += correct;
+      userStats.totalAttempted += attempted;
+      localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(userStats));
+
+      document.getElementById('cbtView').classList.add('hidden');
+      document.getElementById('analyticsView').classList.remove('hidden');
+
+      document.getElementById('resultTimestamp').textContent = `${session.title} • Completed on ${new Date().toLocaleString()}`;
+      document.getElementById('resTotalScore').textContent = totalScore;
+      document.getElementById('resMaxScore').textContent = `/ ${maxMarks}`;
+      document.getElementById('resPercentage').textContent = `${Math.max(0, Math.round((totalScore / maxMarks) * 100))}% Net Score`;
+      document.getElementById('resAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('resCorrectWrongRatio').textContent = `${correct} Correct (+${correct * 4}) • ${incorrect} Wrong (-${incorrect})`;
+      document.getElementById('resAttempted').textContent = `${attempted} / ${totalQuestions}`;
+      document.getElementById('resUnattempted').textContent = `${unattempted} Unattempted`;
+      document.getElementById('resAvgTime').textContent = `${avgTime}s`;
+      document.getElementById('resTotalTimeTaken').textContent = `Total Time: ${Math.floor(totalTime / 60)}m ${totalTime % 60}s`;
+
+      const barsContainer = document.getElementById('subjectBreakdownBars');
+      barsContainer.innerHTML = Object.entries(subjectStats).map(([subj, st]) => {
+        const subMax = st.total * 4;
+        const pct = Math.max(0, Math.min(100, Math.round((st.score / subMax) * 100)));
+        return `
+          <div class="p-4 rounded-xl bg-[#1E293B]/60 light:bg-slate-50 border border-slate-700/70 light:border-slate-200 space-y-2">
+            <div class="flex items-center justify-between text-sm font-extrabold">
+              <span>${subj}</span>
+              <span class="text-cyan-400 light:text-blue-600">${st.score} / ${subMax} Marks</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 light:bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-400 font-semibold">
+              <span class="text-emerald-400 light:text-emerald-600">✓ ${st.correct} Correct</span>
+              <span class="text-rose-400 light:text-rose-500">✕ ${st.incorrect} Wrong</span>
+              <span>⚪ ${st.unattempted} Skipped</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      filterSolutions('all');
+    }
+
+    function filterSolutions(filterType) {
+      document.querySelectorAll('.sol-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filterType) {
+          btn.className = 'sol-filter-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white';
+        } else {
+          btn.className = 'sol-filter-btn px-3 py-1.5 rounded-lg bg-[#1E293B] light:bg-slate-100';
+        }
+      });
+
+      const labels = ['A', 'B', 'C', 'D'];
+      const list = document.getElementById('solutionReviewList');
+
+      const items = session.questions.map((q, idx) => {
+        const resp = session.responses[idx];
+        const status = resp === undefined ? 'unattempted' : resp === q.answer ? 'correct' : 'incorrect';
+        return { q, idx, resp, status };
+      }).filter(item => filterType === 'all' || item.status === filterType);
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">No questions match this filter.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(({ q, idx, resp, status }) => {
+        const badge = status === 'correct'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 light:text-emerald-800">✅ Correct (+4)</span>'
+          : status === 'incorrect'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400 light:text-rose-800">❌ Incorrect (-1)</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 light:bg-slate-200 text-slate-400 light:text-slate-700">⚪ Unattempted (0)</span>';
+
+        return `
+          <div class="p-5 rounded-2xl border border-slate-800 light:border-slate-200 bg-[#0B0F19]/50 light:bg-slate-50/50 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm text-cyan-400 light:text-blue-600">Q${idx + 1}.</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-[#1E293B] light:bg-slate-200">${q.subject}</span>
+                <span class="text-xs text-slate-400">${q.chapter || ''}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono text-slate-400">Time: ${session.timeSpent[idx] || 0}s</span>
+                ${badge}
+              </div>
+            </div>
+            <p class="text-sm font-semibold whitespace-pre-line">${q.question}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              ${q.options.map((opt, oIdx) => {
+                let cls = 'bg-[#111827] light:bg-white border-slate-800 light:border-slate-200';
+                if (oIdx === q.answer) cls = 'bg-emerald-950/50 light:bg-emerald-50 border-emerald-500 font-bold text-emerald-300 light:text-emerald-800';
+                else if (oIdx === resp && resp !== q.answer) cls = 'bg-rose-950/50 light:bg-rose-50 border-rose-500 font-bold text-rose-300 light:text-rose-800';
+                return `<div class="p-2.5 rounded-xl border ${cls}"><strong>(${labels[oIdx]})</strong> ${opt}</div>`;
+              }).join('')}
+            </div>
+            <div class="p-3.5 rounded-xl bg-blue-950/30 light:bg-blue-50/70 border border-blue-800/50 light:border-blue-200 text-xs space-y-1">
+              <div class="font-extrabold text-cyan-300 light:text-blue-800">💡 NCERT Step-by-Step Solution (${q.ncert || 'NCERT'}):</div>
+              <p class="text-slate-300 light:text-slate-700 leading-relaxed">${q.explanation}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function returnToDashboard() {
+      document.getElementById('analyticsView').classList.add('hidden');
+      document.getElementById('cbtView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      updateDashboardUI();
+    }
+
+    // 12. MULTI-SET IMPORTER (BATCH FILE UPLOAD + JSON/CSV PARSER + LIVE PREVIEW)
+    function openImportModal() {
+      // Populate existing sets in merge dropdown
+      const select = document.getElementById('pasteSaveTarget');
+      select.innerHTML = `<option value="new">Create New Saved Practice Set</option>` +
+        savedPracticeSets.map(s => `<option value="${s.id}">Append to: ${s.title} (${s.questions.length} Qs)</option>`).join('');
+
+      document.getElementById('importModal').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('importModal').classList.add('hidden');
+    }
+
+    function switchImportTab(tab) {
+      const fileTab = document.getElementById('importTabFile');
+      const pasteTab = document.getElementById('importTabPaste');
+      const btnFile = document.getElementById('tabBtnFileUpload');
+      const btnPaste = document.getElementById('tabBtnPasteText');
+      const saveBtn = document.getElementById('savePastedSetBtn');
+
+      if (tab === 'file') {
+        fileTab.classList.remove('hidden');
+        pasteTab.classList.add('hidden');
+        btnFile.className = 'flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white transition';
+        btnPaste.className = 'flex-1 py-2 px-3 rounded-lg text-slate-400 hover:text-white light:hover:text-slate-900 transition';
+        saveBtn.classList.add('hidden');
+      } else {
+        fileTab.classList.add('hidden');
+        pasteTab.classList.remove('hidden');
+        btnPaste.className = 'flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white transition';
+        btnFile.className = 'flex-1 py-2 px-3 rounded-lg text-slate-400 hover:text-white light:hover:text-slate-900 transition';
+        saveBtn.classList.remove('hidden');
+      }
+    }
+
+    function initBatchDropzone() {
+      const dz = document.getElementById('fileDropZone');
+      if (!dz) return;
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dz.classList.add('drop-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dz.classList.remove('drop-active');
+        });
+      });
+
+      dz.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleBatchFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Default tab state
+      switchImportTab('file');
+    }
+
+    async function handleBatchFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      let setsCreated = 0;
+      let totalQsAdded = 0;
+
+      for (const file of Array.from(fileList)) {
+        try {
+          const text = await file.text();
+          const parsed = parseQuestionsFromText(text);
+
+          // Check if it's a full vault backup object { sets: [...] }
+          if (parsed && parsed.isVaultBackup && Array.isArray(parsed.sets)) {
+            parsed.sets.forEach(s => {
+              if (Array.isArray(s.questions) && s.questions.length > 0) {
+                savedPracticeSets.unshift({
+                  id: `SET-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  title: s.title || file.name.replace(/\.[^/.]+$/, ''),
+                  createdAt: new Date().toLocaleDateString(),
+                  bestScore: s.bestScore ?? null,
+                  questions: normalizeQuestions(s.questions)
+                });
+                setsCreated++;
+                totalQsAdded += s.questions.length;
+              }
+            });
+          } else if (Array.isArray(parsed) && parsed.length > 0) {
+            const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+            savedPracticeSets.unshift({
+              id: `SET-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              title: cleanTitle || `Imported Set ${savedPracticeSets.length + 1}`,
+              createdAt: new Date().toLocaleDateString(),
+              bestScore: null,
+              questions: parsed
+            });
+            setsCreated++;
+            totalQsAdded += parsed.length;
+          }
+        } catch (err) {
+          showToast(`Error reading ${file.name}: ${err.message}`, 'error');
+        }
+      }
+
+      if (setsCreated > 0) {
+        persistVaultSets();
+        updateDashboardUI();
+        closeImportModal();
+        showToast(`Saved ${setsCreated} practice set(s) with ${totalQsAdded} questions!`, 'success');
+      } else {
+        showToast('No valid questions found in selected file(s). Check format.', 'error');
+      }
+    }
+
+    function parseQuestionsFromText(rawText) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed) return [];
+
+      // 1. Try JSON first
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const obj = JSON.parse(trimmed);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          if (Array.isArray(obj.sets)) {
+            return { isVaultBackup: true, sets: obj.sets };
+          }
+          if (Array.isArray(obj.questions)) {
+            return normalizeQuestions(obj.questions);
+          }
+        }
+        if (Array.isArray(obj)) {
+          return normalizeQuestions(obj);
+        }
+      }
+
+      // 2. Try CSV parsing (Header optional: Subject,Chapter,Question,OptionA,OptionB,OptionC,OptionD,Answer,Explanation)
+      const lines = trimmed.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const parsedCsv = [];
+      for (let i = 0; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        if (cols.length < 7) continue;
+        // Skip header row if detected
+        if (i === 0 && cols[0].toLowerCase().includes('subject') && cols[2].toLowerCase().includes('question')) {
+          continue;
+        }
+        const ansRaw = (cols[7] || '0').trim().toUpperCase();
+        const ansMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, '1': 0, '2': 1, '3': 2, '4': 3, '0': 0 };
+        const ansIdx = ansMap[ansRaw] !== undefined ? ansMap[ansRaw] : 0;
+
+        parsedCsv.push({
+          subject: cols[0] || 'Physics',
+          chapter: cols[1] || 'General',
+          type: 'Single Choice',
+          question: cols[2] || '',
+          options: [cols[3] || 'Option A', cols[4] || 'Option B', cols[5] || 'Option C', cols[6] || 'Option D'],
+          answer: ansIdx,
+          ncert: cols[9] || 'NCERT',
+          explanation: cols[8] || 'Explanation not provided.'
+        });
+      }
+      return normalizeQuestions(parsedCsv);
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function normalizeQuestions(arr) {
+      const validSubjs = ['Physics', 'Chemistry', 'Botany', 'Zoology'];
+      return arr
+        .filter(q => q && q.question && Array.isArray(q.options) && q.options.length >= 2)
+        .map((q, idx) => {
+          let subj = String(q.subject || 'Physics').trim();
+          const matchedSubj = validSubjs.find(v => v.toLowerCase() === subj.toLowerCase());
+          subj = matchedSubj || (subj.toLowerCase().includes('bio') ? 'Botany' : 'Physics');
+
+          let ans = 0;
+          if (typeof q.answer === 'number') {
+            ans = q.answer >= 0 && q.answer <= 3 ? q.answer : 0;
+          } else if (typeof q.answer === 'string') {
+            const map = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, '0': 0, '1': 1, '2': 2, '3': 3 };
+            ans = map[q.answer.trim().toUpperCase()] ?? 0;
+          }
+
+          const opts = [
+            String(q.options[0] ?? 'Option A'),
+            String(q.options[1] ?? 'Option B'),
+            String(q.options[2] ?? 'Option C'),
+            String(q.options[3] ?? 'Option D')
+          ];
+
+          return {
+            id: q.id || `Q-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+            subject: subj,
+            chapter: String(q.chapter || 'NCERT Practice'),
+            type: String(q.type || 'Single Choice'),
+            question: String(q.question),
+            options: opts,
+            answer: ans,
+            ncert: String(q.ncert || 'NCERT Reference'),
+            explanation: String(q.explanation || 'Review NCERT textbook for detailed explanation.')
+          };
+        });
+    }
+
+    function previewParsedQuestions() {
+      const raw = document.getElementById('importJsonTextarea').value;
+      const textEl = document.getElementById('parsePreviewText');
+      const badgeEl = document.getElementById('parsePreviewBadge');
+
+      try {
+        const parsed = parseQuestionsFromText(raw);
+        const count = Array.isArray(parsed) ? parsed.length : 0;
+        if (count > 0) {
+          textEl.textContent = `Ready to save ${count} validated NEET MCQs!`;
+          textEl.className = 'text-emerald-400 light:text-emerald-700 font-bold';
+          badgeEl.textContent = `${count} Valid Qs`;
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full font-bold bg-emerald-600 text-white';
+        } else {
+          textEl.textContent = 'No complete questions detected yet.';
+          textEl.className = 'text-slate-400';
+          badgeEl.textContent = '0 Valid Qs';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full font-bold bg-slate-700 text-slate-300';
+        }
+      } catch (e) {
+        textEl.textContent = `Syntax check: ${e.message}`;
+        textEl.className = 'text-rose-400 font-semibold';
+        badgeEl.textContent = 'Invalid Format';
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full font-bold bg-rose-600 text-white';
+      }
+    }
+
+    function savePastedPracticeSet() {
+      try {
+        const raw = document.getElementById('importJsonTextarea').value;
+        const parsed = parseQuestionsFromText(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          showToast('Please paste valid JSON or CSV questions first!', 'error');
+          return;
+        }
+
+        const target = document.getElementById('pasteSaveTarget').value;
+        if (target === 'new') {
+          const titleInput = document.getElementById('pasteSetTitle').value.trim();
+          const setTitle = titleInput || `Practice Set #${savedPracticeSets.length + 1} (${parsed.length} Qs)`;
+          savedPracticeSets.unshift({
+            id: `SET-${Date.now()}`,
+            title: setTitle,
+            createdAt: new Date().toLocaleDateString(),
+            bestScore: null,
+            questions: parsed
+          });
+          showToast(`Created & saved "${setTitle}" (${parsed.length} Qs)!`, 'success');
+        } else {
+          const existingSet = savedPracticeSets.find(s => s.id === target);
+          if (existingSet) {
+            existingSet.questions.push(...parsed);
+            showToast(`Appended ${parsed.length} Qs to "${existingSet.title}"!`, 'success');
+          }
+        }
+
+        persistVaultSets();
+        updateDashboardUI();
+        document.getElementById('importJsonTextarea').value = '';
+        document.getElementById('pasteSetTitle').value = '';
+        closeImportModal();
+      } catch (e) {
+        showToast(`Could not parse input: ${e.message}`, 'error');
+      }
+    }
+
+    function fillSampleImportJson() {
+      document.getElementById('pasteSetTitle').value = 'NEET Physics & Bio Rapid Set';
+      const sample = [
+        {
+          subject: "Physics",
+          chapter: "Alternating Current",
+          type: "Single Choice",
+          question: "At resonance in a series LCR circuit, the power factor of the circuit is:",
+          options: ["0", "0.5", "1", "Infinity"],
+          answer: 2,
+          ncert: "NCERT Class XII Ch-7",
+          explanation: "At resonance, X_L = X_C, so impedance Z = R. Power factor cos φ = R / Z = 1."
+        },
+        {
+          subject: "Zoology",
+          chapter: "Neural Control",
+          type: "Single Choice",
+          question: "Which part of the human brain contains centers that control respiration and cardiovascular reflexes?",
+          options: ["Cerebellum", "Hypothalamus", "Medulla oblongata", "Corpora quadrigemina"],
+          answer: 2,
+          ncert: "NCERT Class XI Ch-21",
+          explanation: "Medulla oblongata regulates respiration, cardiovascular reflexes, and gastric secretions."
+        }
+      ];
+      document.getElementById('importJsonTextarea').value = JSON.stringify(sample, null, 2);
+      previewParsedQuestions();
+    }
+
+    function fillSampleImportCsv() {
+      document.getElementById('pasteSetTitle').value = 'NCERT Chemistry & Botany CSV Drill';
+      const csv = [
+        'Subject,Chapter,Question,OptionA,OptionB,OptionC,OptionD,Answer,Explanation,NCERT',
+        'Chemistry,Thermodynamics,"For an isothermal expansion of an ideal gas, which quantity remains zero?",ΔU,q,w,ΔS,A,"Internal energy U of an ideal gas depends only on temperature; at constant T, ΔU = 0.",NCERT Class XI Ch-6',
+        'Botany,Anatomy,"Casparian strips made of suberin are found in which root layer?",Epidermis,Cortex,Endodermis,Pericycle,C,"Root endodermis contains suberin Casparian strips blocking apoplastic flow.",NCERT Class XI Ch-6'
+      ].join('\n');
+      document.getElementById('importJsonTextarea').value = csv;
+      previewParsedQuestions();
+    }
+
+    function downloadSampleTemplate(ext) {
+      let content = '';
+      let mime = 'text/plain';
+      if (ext === 'json') {
+        mime = 'application/json';
+        content = JSON.stringify([
+          {
+            subject: "Physics",
+            chapter: "Gravitation",
+            type: "Single Choice",
+            question: "The escape velocity from Earth's surface is approximately:",
+            options: ["7.9 km/s", "11.2 km/s", "9.8 km/s", "15.4 km/s"],
+            answer: 1,
+            ncert: "NCERT Class XI Ch-8",
+            explanation: "v_e = √(2gR) ≈ 11.2 km/s on Earth."
+          }
+        ], null, 2);
+      } else {
+        mime = 'text/csv';
+        content = 'Subject,Chapter,Question,OptionA,OptionB,OptionC,OptionD,Answer,Explanation,NCERT\n' +
+                  'Botany,Cell Cycle,"DNA replication takes place in which phase of interphase?",G1 phase,S phase,G2 phase,M phase,B,"Synthesis (S) phase marks the period during which DNA synthesis or replication takes place.",NCERT Class XI Ch-10';
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NEETPulse_Sample_Template.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // 13. MISTAKE NOTEBOOK
+    function saveToMistakeNotebook(questionObj, wrongSelectedIdx) {
+      const exists = mistakeBank.findIndex(m => m.id === questionObj.id);
+      const entry = {
+        ...questionObj,
+        userWrongChoice: wrongSelectedIdx,
+        recordedAt: new Date().toLocaleDateString()
+      };
+      if (exists !== -1) mistakeBank[exists] = entry;
+      else mistakeBank.unshift(entry);
+      localStorage.setItem(STORAGE_KEYS.MISTAKES, JSON.stringify(mistakeBank));
+    }
+
+    function openMistakeNotebook() {
+      const container = document.getElementById('mistakeListContainer');
+      const labels = ['A', 'B', 'C', 'D'];
+
+      if (mistakeBank.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 space-y-2">
+            <div class="text-4xl">🎉</div>
+            <h4 class="font-bold text-base">Your Mistake Notebook is Empty!</h4>
+            <p class="text-xs text-slate-400">Any question you answer incorrectly will automatically appear here for targeted revision.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = mistakeBank.map((m, i) => `
+          <div class="p-4 rounded-2xl border border-rose-800/50 light:border-rose-200 bg-rose-950/20 light:bg-rose-50/40 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-extrabold text-rose-400 light:text-rose-600">#${i + 1} • ${m.subject} (${m.chapter})</span>
+              <span class="text-slate-400">Logged: ${m.recordedAt}</span>
+            </div>
+            <p class="text-sm font-semibold whitespace-pre-line">${m.question}</p>
+            <div class="text-xs flex flex-wrap gap-3">
+              <span class="text-rose-400 light:text-rose-600 font-bold">Your Answer: (${labels[m.userWrongChoice]}) ${m.options[m.userWrongChoice]}</span>
+              <span class="text-emerald-400 light:text-emerald-600 font-bold">Correct Answer: (${labels[m.answer]}) ${m.options[m.answer]}</span>
+            </div>
+            <p class="text-xs text-slate-300 light:text-slate-700 bg-[#0B0F19] light:bg-white p-3 rounded-xl border border-slate-800 light:border-slate-200">
+              <strong>Explanation:</strong> ${m.explanation}
+            </p>
+          </div>
+        `).join('');
+      }
+      document.getElementById('mistakeModal').classList.remove('hidden');
+    }
+
+    function closeMistakeNotebook() {
+      document.getElementById('mistakeModal').classList.add('hidden');
+      updateDashboardUI();
+    }
+
+    function practiceMistakeNotebook() {
+      if (mistakeBank.length === 0) {
+        showToast('No mistakes saved yet!', 'info');
+        return;
+      }
+      closeMistakeNotebook();
+      launchSession({
+        activeSetId: null,
+        mode: 'practice',
+        title: `Mistake Notebook Revision (${mistakeBank.length} Qs)`,
+        questions: JSON.parse(JSON.stringify(mistakeBank)),
+        durationMins: Math.max(10, mistakeBank.length * 2)
+      });
+    }
+
+    function clearMistakeNotebook() {
+      mistakeBank = [];
+      localStorage.setItem(STORAGE_KEYS.MISTAKES, '[]');
+      openMistakeNotebook();
+      showToast('Mistake Notebook cleared.');
+    }
+
+    // 14. ROUGH-WORK SCRATCHPAD CANVAS
+    let padCtx = null;
+    let isDrawing = false;
+    let penColor = '#38bdf8';
+
+    function initScratchpadCanvas() {
+      const canvas = document.getElementById('scratchpadCanvas');
+      padCtx = canvas.getContext('2d');
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function startDraw(e) {
+        isDrawing = true;
+        const pos = getPos(e);
+        padCtx.beginPath();
+        padCtx.moveTo(pos.x, pos.y);
+      }
+
+      function draw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        padCtx.strokeStyle = penColor;
+        padCtx.lineTo(pos.x, pos.y);
+        padCtx.stroke();
+      }
+
+      function endDraw() {
+        isDrawing = false;
+      }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', draw, { passive: false });
+      canvas.addEventListener('touchend', endDraw);
+    }
+
+    function toggleScratchpad() {
+      const modal = document.getElementById('scratchpadModal');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) {
+        const canvas = document.getElementById('scratchpadCanvas');
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (canvas.width !== rect.width) {
+          canvas.width = rect.width;
+          canvas.height = rect.height;
+          padCtx.lineCap = 'round';
+          padCtx.lineJoin = 'round';
+          padCtx.lineWidth = 2.5;
+        }
+      }
+    }
+
+    function setPenColor(color) { penColor = color; }
+
+    function clearScratchpad() {
+      const canvas = document.getElementById('scratchpadCanvas');
+      padCtx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 15. DOWNLOADABLE STANDALONE OFFLINE APP (EMBEDS ALL SAVED SETS!)
+    function downloadOfflineApp() {
+      try {
+        const docClone = document.documentElement.cloneNode(true);
+        // Reset views to clean Dashboard state in exported HTML
+        docClone.querySelector('#dashboardView')?.classList.remove('hidden');
+        docClone.querySelector('#cbtView')?.classList.add('hidden');
+        docClone.querySelector('#analyticsView')?.classList.add('hidden');
+        const toastEl = docClone.querySelector('#toastContainer');
+        if (toastEl) toastEl.innerHTML = '';
+
+        // Embed all currently saved practice sets, mistakes, and bookmarks inside the downloaded HTML
+        const seedScript = docClone.querySelector('#embeddedVaultSeed');
+        if (seedScript) {
+          seedScript.textContent = JSON.stringify({
+            sets: savedPracticeSets,
+            mistakes: mistakeBank,
+            bookmarks: [...bookmarkedIds]
+          });
+        }
+
+        const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'NEETPulse_CBT_Offline_Vault.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`Downloaded offline app with all ${savedPracticeSets.length} saved sets embedded!`, 'success');
+      } catch (err) {
+        showToast('Unable to trigger download in this browser frame.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

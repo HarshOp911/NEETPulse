@@ -1,0 +1,9 @@
+{
+  "appId": "com.neetpulse.cbt",
+  "appName": "NEETPulse CBT",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0B0F19"
+  }
+}
